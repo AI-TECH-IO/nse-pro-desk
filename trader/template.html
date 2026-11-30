@@ -1,0 +1,324 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>NSE Pro Desk</title><style>
+*{box-sizing:border-box;margin:0;padding:0;font-variant-numeric:tabular-nums}
+body{font-family:Inter,system-ui,-apple-system,sans-serif;background:#050810;color:#f1f5f9;height:100vh;overflow:hidden;display:flex;flex-direction:column;padding:10px;gap:10px}
+.topbar{background:linear-gradient(90deg,#0c1324,#131d36);border:1px solid #1e293b;border-radius:10px;padding:8px 14px;display:flex;justify-content:space-between;align-items:center;font-size:12.5px}
+.pulse{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 8px #22c55e;margin-right:6px}
+.main{display:grid;grid-template-columns:40% 1fr;gap:10px;flex:1;min-height:0}
+.panel{background:#0b111e;border:1px solid #1e293b;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;min-height:0}
+.scroll-y{overflow-y:auto;flex:1;padding-right:2px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{padding:7px 6px;text-align:left;border-bottom:1px solid #151f32;white-space:nowrap}
+th{color:#64748b;font-size:10.5px;text-transform:uppercase;position:sticky;top:0;background:#0b111e;z-index:2}
+tr.wrow{cursor:pointer} tr.wrow:hover{background:#152036} tr.active{background:linear-gradient(90deg,#172554,#1e1b4b);border-left:3px solid #38bdf8}
+.badge{padding:2px 7px;border-radius:5px;font-weight:700;font-size:10px}
+.trig{background:rgba(22,163,74,.22);color:#4ade80;border:1px solid rgba(74,222,128,.45)}
+.wait{background:rgba(217,119,6,.2);color:#fbbf24;border:1px solid rgba(251,191,36,.35)}
+.up{color:#4ade80}.dn{color:#f87171}
+.flash-up{background:rgba(34,197,94,.22) !important}.flash-dn{background:rgba(239,68,68,.22) !important}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.box{background:#080d18;border:1px solid #1e293b;border-radius:9px;padding:8px 11px}
+.box small{color:#64748b;font-size:10.5px;display:block;text-transform:uppercase} .box h3{font-size:16px;margin-top:2px;font-weight:700}
+input,select,button{background:#050810;color:#f8fafc;border:1px solid #334155;border-radius:7px;padding:4px 8px;font-size:12px;font-weight:600;outline:none}
+button{cursor:pointer} button:hover{border-color:#38bdf8}
+.pill{padding:3px 9px;border-radius:99px;font-size:11px;background:#0f172a;color:#94a3b8}
+.pill.on{background:#1d4ed8;color:#fff;border-color:#3b82f6}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.chart-wrap{position:relative;width:100%;height:185px;background:#060a12;border-radius:10px;border:1px solid #1e293b;overflow:hidden}
+canvas{width:100%;height:100%;display:block;cursor:crosshair}
+#ohlcTip{position:absolute;top:6px;left:10px;font-size:11px;color:#cbd5e1;background:rgba(11,17,30,.88);padding:3px 8px;border-radius:5px;pointer-events:none;border:1px solid #1e293b}
+.rr-track{position:relative;height:14px;background:linear-gradient(90deg,rgba(239,68,68,.28) 0%,rgba(239,68,68,.28) 33%,rgba(56,189,248,.22) 33%,rgba(74,222,128,.32) 100%);border-radius:7px;border:1px solid #1e293b;margin:2px 0}
+.rr-pin{position:absolute;top:-3px;width:4px;height:18px;background:#f8fafc;border-radius:2px;box-shadow:0 0 8px #fff;transition:left .3s}
+.bar{display:flex;height:20px;border-radius:6px;overflow:hidden;font-size:10.5px;font-weight:700;text-align:center;line-height:20px}
+.pass{background:linear-gradient(90deg,#052e16,#14532d);border:1px solid #22c55e;padding:8px 11px;border-radius:8px;font-size:12px}
+.block{background:linear-gradient(90deg,#450a0a,#7f1d1d);border:1px solid #ef4444;padding:8px 11px;border-radius:8px;font-size:12px}
+</style></head><body>
+<div class="topbar">
+<div><b style="color:#38bdf8">NSE PRO</b> <b>DESK</b> &nbsp;&bull;&nbsp; <span class="pulse"></span><span style="color:#4ade80;font-weight:600">Live 3s Stream</span> &nbsp;&bull;&nbsp; Tick: <b id="tickTime">Syncing...</b></div>
+<div class="row"><button id="alertBtn" onclick="toggleAlerts()" class="pill">Alerts: OFF</button><span id="topStats" style="color:#94a3b8;font-weight:600"></span></div>
+</div>
+<div class="main">
+<div class="panel">
+<div class="row" style="justify-content:space-between">
+<div class="row"><button id="fAll" class="pill on" onclick="setFilter('ALL')">All</button><button id="fTrig" class="pill" onclick="setFilter('TRIG')">Triggered</button><button id="fGain" class="pill" onclick="setFilter('GAIN')">Gainers</button></div>
+<div class="row"><input id="searchBox" placeholder="Filter..." oninput="renderWatchlist()" style="width:82px"><input id="addSym" placeholder="+NSE" style="width:65px"><button onclick="addTicker()" style="background:#1e293b">+</button></div>
+</div>
+<div class="scroll-y"><table><thead><tr><th>Symbol</th><th>Live (₹)</th><th>Prev%</th><th>Today%</th><th>Status</th><th>2R Target</th></tr></thead><tbody id="wbody"></tbody></table></div>
+</div>
+<div class="panel" style="justify-content:space-between">
+<div class="row" style="justify-content:space-between"><h2 id="hdr" style="font-size:18px"></h2><span id="subhdr" style="font-size:11.5px;color:#94a3b8;background:#080d18;padding:4px 9px;border-radius:6px;border:1px solid #1e293b"></span></div>
+<div class="chart-wrap"><div id="ohlcTip">Hover candles for OHLC + Volume + VWAP</div><canvas id="chart" width="660" height="185"></canvas></div>
+<div><div class="row" style="justify-content:space-between;font-size:10.5px;color:#94a3b8;margin-bottom:2px"><span>Stop-Loss</span><span>Entry (15m ORB)</span><span id="livePosLbl" style="color:#f8fafc;font-weight:700">Live Position</span><span>Target (2R)</span></div><div class="rr-track"><div id="rrPin" class="rr-pin" style="left:33%"></div></div></div>
+<div class="grid4">
+<div class="box"><small>Entry Level</small><h3 id="pEntry" style="color:#38bdf8"></h3></div>
+<div class="box"><small>Stop-Loss</small><h3 id="pStop" class="dn"></h3></div>
+<div class="box"><small>Target (2R)</small><h3 id="pTarget" class="up"></h3></div>
+<div class="box"><small>Risk / Share</small><h3 id="pRisk"></h3></div>
+</div>
+<div class="box" style="display:flex;flex-direction:column;gap:7px">
+<div class="row" style="justify-content:space-between">
+<b style="font-size:12.5px">Position Sizer, 5x MIS &amp; Exact Broker Fees</b>
+<div class="row">
+<select id="brkSel"><option value="zerodha">Zerodha (0.03%/₹20)</option><option value="groww">Groww (0.1%/₹20)</option><option value="upstox">Upstox (0.03%/₹20)</option><option value="angel">Angel One (₹0/₹20)</option><option value="dhan">Dhan (0.03%/₹20)</option><option value="kotak">Kotak Neo (₹0 Free)</option><option value="icici">ICICI Direct (0.0275%)</option></select>
+<select id="misSel"><option value="5">5x MIS</option><option value="1">1x CNC</option></select>
+<input id="qty" type="number" min="1" style="width:90px">
+</div>
+</div>
+<div class="grid3">
+<div class="box"><small id="capLbl">Margin (5x MIS)</small><h3 id="cap">₹0</h3><small id="fullExp" style="text-transform:none"></small></div>
+<div class="box"><small>Gross Profit</small><h3 id="prof" class="up">+₹0</h3><small id="loss" class="dn" style="text-transform:none"></small></div>
+<div class="box"><small>Net Profit (After Tax)</small><h3 id="net" class="up">+₹0</h3><small id="chg" style="color:#fbbf24;text-transform:none"></small></div>
+</div>
+</div>
+<div class="bar"><div id="tmT" style="background:#16a34a"></div><div id="tmS" style="background:#dc2626"></div><div id="tmO" style="background:#334155"></div></div>
+<div id="verdictBox" class="pass"></div>
+</div>
+</div>
+<script>
+const DATA = __DATA_JSON__;
+let cur = __CUR_JSON__;
+let filterMode = "ALL";
+let alertsOn = false;
+
+function toggleAlerts() {
+  alertsOn = !alertsOn;
+  const b = document.getElementById("alertBtn");
+  b.textContent = alertsOn ? "Alerts: ON" : "Alerts: OFF";
+  b.classList.toggle("on", alertsOn);
+  if (alertsOn && "Notification" in window && Notification.permission === "default") {
+    Notification.requestPermission();
+  }
+}
+
+function setFilter(m) {
+  filterMode = m;
+  ["fAll", "fTrig", "fGain"].forEach(id => document.getElementById(id).classList.remove("on"));
+  document.getElementById(m === "ALL" ? "fAll" : m === "TRIG" ? "fTrig" : "fGain").classList.add("on");
+  renderWatchlist();
+}
+
+async function addTicker() {
+  const inp = document.getElementById("addSym");
+  const raw = inp.value.trim().toUpperCase();
+  if (!raw) return;
+  inp.value = "...";
+  try {
+    const r = await fetch("/api/add/" + encodeURIComponent(raw)).then(res => res.json());
+    if (r && r.ticker) {
+      DATA[r.ticker] = r;
+      renderWatchlist();
+      selectTicker(r.ticker);
+    }
+  } catch (e) {}
+  inp.value = "";
+}
+
+function renderWatchlist(prevPrices = {}) {
+  const q = document.getElementById("searchBox").value.trim().toUpperCase();
+  const tbody = document.getElementById("wbody");
+  const syms = Object.keys(DATA);
+  let trigCount = 0, gainCount = 0;
+  syms.forEach(s => {
+    if (DATA[s].status === "TRIGGERED") trigCount++;
+    if (DATA[s].chg_pct > 0) gainCount++;
+  });
+  document.getElementById("topStats").textContent = `${syms.length} Stocks | ${trigCount} Triggered | ${gainCount} Gainers`;
+
+  tbody.innerHTML = syms.filter(s => {
+    const d = DATA[s];
+    if (filterMode === "TRIG" && d.status !== "TRIGGERED") return false;
+    if (filterMode === "GAIN" && d.chg_pct <= 0) return false;
+    if (q && !s.includes(q)) return false;
+    return true;
+  }).map(s => {
+    const d = DATA[s];
+    const clean = s.replace(/\.(NS|BO)$/, "");
+    const flash = prevPrices[s] ? (d.last_price > prevPrices[s] ? "flash-up" : d.last_price < prevPrices[s] ? "flash-dn" : "") : "";
+    const pCls = d.prev_chg_pct >= 0 ? "up" : "dn";
+    const cCls = d.chg_pct >= 0 ? "up" : "dn";
+    const badge = d.status === "TRIGGERED" ? `<span class="badge trig">TRIG ${d.trigger_time}</span>` : `<span class="badge wait">WAIT</span>`;
+    return `<tr class="wrow ${s === cur ? "active" : ""} ${flash}" onclick="selectTicker('${s}')">
+      <td><b>${clean}</b></td>
+      <td>₹${d.last_price.toFixed(2)}</td>
+      <td class="${pCls}">${d.prev_chg_pct >= 0 ? "+" : ""}${d.prev_chg_pct.toFixed(2)}%</td>
+      <td class="${cCls}">${d.chg_pct >= 0 ? "+" : ""}${d.chg_pct.toFixed(2)}%</td>
+      <td>${badge}</td>
+      <td class="up">₹${d.target.toFixed(2)}</td>
+    </tr>`;
+  }).join("");
+}
+
+function updateGauge(d) {
+  if (!d) return;
+  const span = d.target - d.stop;
+  const pct = span > 0 ? Math.max(0, Math.min(100, ((d.last_price - d.stop) / span) * 100)) : 33;
+  document.getElementById("rrPin").style.left = pct.toFixed(1) + "%";
+  document.getElementById("livePosLbl").textContent = `Live: ₹${d.last_price.toFixed(2)}`;
+}
+
+function calc() {
+  const d = DATA[cur];
+  if (!d) return;
+  const qty = Math.max(1, parseInt(document.getElementById("qty").value) || 1);
+  const lev = parseInt(document.getElementById("misSel").value) || 5;
+  const brk = document.getElementById("brkSel").value;
+  const isMIS = lev === 5;
+
+  const exp = qty * d.entry;
+  const margin = exp / lev;
+  const grossProfit = qty * (d.target - d.entry);
+  const maxLoss = qty * (d.entry - d.stop);
+  const turnover = (d.entry + d.target) * qty;
+
+  let brokerage = 0;
+  if (brk === "zerodha" || brk === "upstox" || brk === "dhan") brokerage = Math.min(20, d.entry * qty * 0.0003) + Math.min(20, d.target * qty * 0.0003);
+  else if (brk === "groww") brokerage = Math.min(20, d.entry * qty * 0.001) + Math.min(20, d.target * qty * 0.001);
+  else if (brk === "angel") brokerage = isMIS ? 40 : 0;
+  else if (brk === "kotak") brokerage = 0;
+  else if (brk === "icici") brokerage = turnover * 0.000275;
+
+  const stt = isMIS ? (d.target * qty * 0.00025) : (turnover * 0.001);
+  const exch = turnover * 0.0000325;
+  const sebi = turnover * 0.000001;
+  const stamp = d.entry * qty * (isMIS ? 0.00003 : 0.00015);
+  const gst = (brokerage + exch + sebi) * 0.18;
+  const totalTax = brokerage + stt + exch + sebi + stamp + gst;
+  const netProfit = grossProfit - totalTax;
+
+  document.getElementById("capLbl").textContent = isMIS ? "Margin (5x MIS)" : "Capital (1x CNC)";
+  document.getElementById("cap").textContent = "₹" + Math.round(margin).toLocaleString("en-IN");
+  document.getElementById("fullExp").textContent = `Exposure: ₹${Math.round(exp).toLocaleString("en-IN")}`;
+  document.getElementById("prof").textContent = "+₹" + Math.round(grossProfit).toLocaleString("en-IN");
+  document.getElementById("loss").textContent = `Max SL: -₹${Math.round(maxLoss).toLocaleString("en-IN")}`;
+  document.getElementById("net").textContent = (netProfit >= 0 ? "+₹" : "-₹") + Math.abs(Math.round(netProfit)).toLocaleString("en-IN");
+  document.getElementById("net").className = netProfit >= 0 ? "up" : "dn";
+  document.getElementById("chg").textContent = `Fees & Tax: ₹${totalTax.toFixed(2)}`;
+}
+
+function drawChart(d) {
+  const canvas = document.getElementById("chart");
+  if (!canvas || !d || !d.bars || !d.bars.length) return;
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const bars = d.bars;
+  let lo = Math.min(d.stop, ...bars.map(b => b.l));
+  let hi = Math.max(d.target, ...bars.map(b => b.h));
+  const pad = (hi - lo) * 0.08 || 1;
+  lo -= pad; hi += pad;
+  const yOf = p => H - 14 - ((p - lo) / (hi - lo)) * (H - 28);
+
+  const levels = [
+    { p: d.target, c: "#22c55e", dash: [5, 4] },
+    { p: d.entry, c: "#38bdf8", dash: [4, 4] },
+    { p: d.stop, c: "#ef4444", dash: [5, 4] }
+  ];
+  levels.forEach(lv => {
+    const y = yOf(lv.p);
+    ctx.save();
+    ctx.strokeStyle = lv.c;
+    ctx.lineWidth = 1;
+    ctx.setLineDash(lv.dash);
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    ctx.restore();
+  });
+
+  const step = (W - 20) / Math.max(bars.length, 30);
+  const cw = Math.max(3, step * 0.62);
+  let cumPV = 0, cumV = 0;
+  const vwaps = bars.map(b => {
+    const tp = (b.h + b.l + b.c) / 3;
+    cumPV += tp * (b.v || 1);
+    cumV += (b.v || 1);
+    return cumPV / cumV;
+  });
+
+  bars.forEach((b, i) => {
+    const x = 10 + i * step + step / 2;
+    const up = b.c >= b.o;
+    ctx.strokeStyle = up ? "#22c55e" : "#ef4444";
+    ctx.fillStyle = up ? "#22c55e" : "#ef4444";
+    ctx.beginPath(); ctx.moveTo(x, yOf(b.h)); ctx.lineTo(x, yOf(b.l)); ctx.stroke();
+    const y1 = yOf(Math.max(b.o, b.c)), y2 = yOf(Math.min(b.o, b.c));
+    ctx.fillRect(x - cw / 2, y1, cw, Math.max(1.5, y2 - y1));
+  });
+
+  ctx.strokeStyle = "#f59e0b";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  vwaps.forEach((v, i) => {
+    const x = 10 + i * step + step / 2;
+    if (i === 0) ctx.moveTo(x, yOf(v)); else ctx.lineTo(x, yOf(v));
+  });
+  ctx.stroke();
+
+  canvas.onmousemove = e => {
+    const rect = canvas.getBoundingClientRect();
+    const mx = ((e.clientX - rect.left) / rect.width) * W;
+    const idx = Math.max(0, Math.min(bars.length - 1, Math.floor((mx - 10) / step)));
+    const b = bars[idx];
+    document.getElementById("ohlcTip").textContent = `${b.time} | O:${b.o} H:${b.h} L:${b.l} C:${b.c} | Vol:${b.v.toLocaleString("en-IN")} | VWAP:${vwaps[idx].toFixed(2)}`;
+  };
+}
+
+function selectTicker(sym) {
+  if (!DATA[sym]) return;
+  cur = sym;
+  const d = DATA[sym];
+  document.getElementById("hdr").innerHTML = `${sym.replace(/\.(NS|BO)$/, "")} <span style="font-size:13px;color:#94a3b8">₹${d.last_price.toFixed(2)}</span>`;
+  document.getElementById("subhdr").textContent = `${d.session_date} | 15m ORB: ₹${d.or_low.toFixed(2)} – ₹${d.or_high.toFixed(2)}`;
+  document.getElementById("pEntry").textContent = "₹" + d.entry.toFixed(2);
+  document.getElementById("pStop").textContent = "₹" + d.stop.toFixed(2);
+  document.getElementById("pTarget").textContent = "₹" + d.target.toFixed(2);
+  document.getElementById("pRisk").textContent = "₹" + d.risk_per_share.toFixed(2);
+
+  const isMIS = document.getElementById("misSel").value === "5";
+  document.getElementById("qty").value = Math.max(1, isMIS ? d.shares_5x : d.shares_1x);
+
+  const tmT = document.getElementById("tmT"), tmS = document.getElementById("tmS"), tmO = document.getElementById("tmO");
+  tmT.style.width = d.tm_target_pct + "%"; tmT.textContent = d.tm_target_pct >= 12 ? `2R ${d.tm_target_pct}%` : "";
+  tmS.style.width = d.tm_stop_pct + "%"; tmS.textContent = d.tm_stop_pct >= 12 ? `SL ${d.tm_stop_pct}%` : "";
+  tmO.style.width = d.tm_open_pct + "%"; tmO.textContent = d.tm_open_pct >= 12 ? `Open ${d.tm_open_pct}%` : "";
+
+  const vb = document.getElementById("verdictBox");
+  if (d.tm_target_pct > d.tm_stop_pct) {
+    vb.className = "pass";
+    vb.innerHTML = `<b>POSITIVE EDGE (${d.tm_target_pct}% vs ${d.tm_stop_pct}% SL):</b> 5,000-run Monte Carlo favors 2R breakout continuation above ₹${d.or_high.toFixed(2)}.`;
+  } else {
+    vb.className = "block";
+    vb.innerHTML = `<b>CAUTION (${d.tm_target_pct}% vs ${d.tm_stop_pct}% SL):</b> Historical 5m volatility shows elevated stop-out risk on ₹${d.or_high.toFixed(2)} breakout.`;
+  }
+
+  renderWatchlist();
+  drawChart(d);
+  updateGauge(d);
+  calc();
+}
+
+async function pollTicks() {
+  try {
+    const ticks = await fetch("/api/ticks").then(r => r.json());
+    const prev = {};
+    Object.keys(ticks).forEach(sym => {
+      if (!DATA[sym]) return;
+      prev[sym] = DATA[sym].last_price;
+      DATA[sym].last_price = ticks[sym].price;
+      DATA[sym].chg_pct = ticks[sym].chg_pct;
+      if (DATA[sym].status === "WAITING" && ticks[sym].price > DATA[sym].or_high) {
+        DATA[sym].status = "TRIGGERED";
+        DATA[sym].trigger_time = new Date().toLocaleTimeString("en-IN", {timeZone:"Asia/Kolkata", hour:"2-digit", minute:"2-digit", hour12:false});
+        if (alertsOn && "Notification" in window && Notification.permission === "granted") {
+          new Notification(`ORB Breakout: ${sym}`, { body: `Price ₹${ticks[sym].price} crossed ₹${DATA[sym].or_high}` });
+        }
+      }
+      const b = DATA[sym].bars;
+      if (b && b.length) { const last = b[b.length - 1]; last.c = ticks[sym].price; last.h = Math.max(last.h, ticks[sym].price); last.l = Math.min(last.l, ticks[sym].price); }
+    });
+    renderWatchlist(prev); drawChart(DATA[cur]); updateGauge(DATA[cur]);
+    document.getElementById("tickTime").textContent = new Date().toLocaleTimeString("en-IN", {timeZone:"Asia/Kolkata"}) + " IST";
+  } catch (e) {}
+}
+["qty", "brkSel", "misSel"].forEach(id => document.getElementById(id).addEventListener("input", calc));
+selectTicker(cur); pollTicks(); setInterval(pollTicks, 3000);
+</script></body></html>

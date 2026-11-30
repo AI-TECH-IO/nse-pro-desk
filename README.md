@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="trader/assets/banner.png" alt="NSE Pro Desk Banner" width="100%">
+  <img src="assets/banner.png" alt="NSE Pro Desk Banner" width="100%">
 </p>
 
 <p align="center">
@@ -23,9 +23,9 @@ A zero-dependency Python + HTML5 local trading desk for **NSE equities**, featur
 ## Project Structure
 ```text
 ├── README.md
+├── assets/
+│   └── banner.png
 └── trader/
-    ├── assets/
-    │   └── banner.png
     ├── config.json
     ├── nse_engine.py
     └── template.html

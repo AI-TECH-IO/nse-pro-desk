@@ -236,6 +236,9 @@ def start_server(tickers, cfg):
     HTTPServer.allow_reuse_address = True
     srv = HTTPServer(("127.0.0.1", 8765), Handler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
+    print("NSE Pro Desk live at http://127.0.0.1:8765 (Press Ctrl+C to stop)")
+    if not os.environ.get("NSE_NO_BROWSER"):
+        threading.Timer(0.3, lambda: webbrowser.open("http://127.0.0.1:8765")).start()
     while True:
         time.sleep(1)
 

@@ -9,12 +9,13 @@
   <img src="https://img.shields.io/badge/Stream-Live%203s-F59E0B?style=for-the-badge" alt="Live 3s Stream">
 </p>
 
-# NSE Pro Desk — Live 15m ORB & Intraday Analytics Dashboard
+# NSE Pro Desk — Live 15m ORB & Intraday Momentum Analytics Engine
 
-A zero-dependency Python + HTML5 local trading desk for **NSE equities**, featuring real-time 3-second tick streaming, 15-minute Opening Range Breakout (ORB) detection, 5-minute candlestick + VWAP charts, Monte Carlo probability simulation, and an exact Indian broker fee & tax calculator (5x MIS / 1x CNC).
+A zero-dependency Python + HTML5 local trading desk for **NSE equities**, featuring a parallel intraday momentum scanner, real-time 3-second tick streaming, 15-minute Opening Range Breakout (ORB) detection, 5-minute candlestick + VWAP charts, Monte Carlo probability simulation, company-name autocomplete search, and an exact Indian broker fee & tax calculator (`5x MIS` / `1x CNC`).
 
 ## Key Features
-- **Live 3s Stream & Watchlist:** Tracks 25+ NSE stocks with real-time price updates, filter pills (`All`, `Triggered`, `Gainers`), instant search, and dynamic `+NSE` ticker addition.
+- **Parallel Intraday Continuation Scanner:** Scans 80+ liquid NSE stocks in parallel at launch (~3–4 seconds), filtering for stocks that **closed green yesterday** (`Prev% > 0`) and show **bullish continuation today** (`Price > Session VWAP` and `9 EMA > 21 EMA`).
+- **Company-Name & Ticker Autocomplete:** Search and add any NSE stock on the fly by typing either its company name (e.g., *State Bank*, *Mazagon*, *Tata*) or ticker symbol.
 - **15m ORB Engine:** Automatically calculates Opening Range High/Low (`09:15–09:30 IST`), breakout entry, stop-loss, 2R target, and live position gauge.
 - **Interactive Candlestick + VWAP Chart:** Renders 5-minute intraday candles, ORB levels, and cumulative VWAP with hover OHLC + Volume inspection.
 - **5,000-Run Monte Carlo Edge Check:** Simulates intraday path probabilities (2R Target vs. Stop-Loss vs. Open) from 60-day 5m return distributions.
@@ -40,7 +41,10 @@ cd nse-pro-desk/trader
 python3 nse_engine.py
 ```
 
-The dashboard automatically opens in your default browser at `http://127.0.0.1:8765`.
+Open `http://127.0.0.1:8765` in your browser if it does not launch automatically.
+
+## Configuration (`trader/config.json`)
+Customize capital, per-trade risk, top result count, indicator filters (`require_prev_day_green`, `require_above_vwap`, `require_ema_bullish`), and the scan universe directly in `trader/config.json`.
 
 ## Disclaimer
 For educational and market-analysis purposes only. Not financial or investment advice.

@@ -3,7 +3,7 @@
 body{font-family:Inter,system-ui,-apple-system,sans-serif;background:#050810;color:#f1f5f9;height:100vh;overflow:hidden;display:flex;flex-direction:column;padding:10px;gap:10px}
 .topbar{background:linear-gradient(90deg,#0c1324,#131d36);border:1px solid #1e293b;border-radius:10px;padding:8px 14px;display:flex;justify-content:space-between;align-items:center;font-size:12.5px}
 .pulse{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 8px #22c55e;margin-right:6px}
-.main{display:grid;grid-template-columns:40% 1fr;gap:10px;flex:1;min-height:0}
+.main{display:grid;grid-template-columns:42% 1fr;gap:10px;flex:1;min-height:0}
 .panel{background:#0b111e;border:1px solid #1e293b;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;min-height:0}
 .scroll-y{overflow-y:auto;flex:1;padding-right:2px}
 table{width:100%;border-collapse:collapse;font-size:12px}
@@ -19,11 +19,20 @@ tr.wrow{cursor:pointer} tr.wrow:hover{background:#152036} tr.active{background:l
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .box{background:#080d18;border:1px solid #1e293b;border-radius:9px;padding:8px 11px}
 .box small{color:#64748b;font-size:10.5px;display:block;text-transform:uppercase} .box h3{font-size:16px;margin-top:2px;font-weight:700}
-input,select,button{background:#050810;color:#f8fafc;border:1px solid #334155;border-radius:7px;padding:4px 8px;font-size:12px;font-weight:600;outline:none}
+input,select,button{background:#050810;color:#f8fafc;border:1px solid #334155;border-radius:7px;padding:5px 9px;font-size:12px;font-weight:600;outline:none}
+input:focus{border-color:#38bdf8}
 button{cursor:pointer} button:hover{border-color:#38bdf8}
 .pill{padding:3px 9px;border-radius:99px;font-size:11px;background:#0f172a;color:#94a3b8}
 .pill.on{background:#1d4ed8;color:#fff;border-color:#3b82f6}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.add-wrap{position:relative;display:flex;gap:6px;width:100%}
+.add-wrap input{flex:1;min-width:180px;padding:6px 10px;background:#060b16;border-color:#334155}
+.ac-menu{position:absolute;top:100%;left:0;right:42px;margin-top:4px;background:#0c1426;border:1px solid #38bdf8;border-radius:8px;box-shadow:0 10px 25px rgba(0,0,0,.65);z-index:20;max-height:210px;overflow-y:auto;display:none}
+.ac-item{padding:7px 10px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #152036;font-size:12px}
+.ac-item:last-child{border-bottom:none}
+.ac-item:hover,.ac-item.sel{background:#172554}
+.ac-sym{color:#38bdf8;font-weight:700}
+.ac-name{color:#cbd5e1;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
 .chart-wrap{position:relative;width:100%;height:185px;background:#060a12;border-radius:10px;border:1px solid #1e293b;overflow:hidden}
 canvas{width:100%;height:100%;display:block;cursor:crosshair}
 #ohlcTip{position:absolute;top:6px;left:10px;font-size:11px;color:#cbd5e1;background:rgba(11,17,30,.88);padding:3px 8px;border-radius:5px;pointer-events:none;border:1px solid #1e293b}
@@ -41,7 +50,12 @@ canvas{width:100%;height:100%;display:block;cursor:crosshair}
 <div class="panel">
 <div class="row" style="justify-content:space-between">
 <div class="row"><button id="fAll" class="pill on" onclick="setFilter('ALL')">All</button><button id="fTrig" class="pill" onclick="setFilter('TRIG')">Triggered</button><button id="fGain" class="pill" onclick="setFilter('GAIN')">Gainers</button></div>
-<div class="row"><input id="searchBox" placeholder="Filter..." oninput="renderWatchlist()" style="width:82px"><input id="addSym" placeholder="+NSE" style="width:65px"><button onclick="addTicker()" style="background:#1e293b">+</button></div>
+<input id="searchBox" placeholder="Filter list..." oninput="renderWatchlist()" style="width:105px">
+</div>
+<div class="add-wrap">
+<input id="addSym" placeholder="Search company name or NSE symbol (e.g. Tata, SBI, Mazagon)..." autocomplete="off">
+<button id="addBtn" onclick="addTicker()" style="background:#1d4ed8;border-color:#3b82f6;padding:5px 12px">+ Add</button>
+<div id="acMenu" class="ac-menu"></div>
 </div>
 <div class="scroll-y"><table><thead><tr><th>Symbol</th><th>Live (₹)</th><th>Prev%</th><th>Today%</th><th>Status</th><th>2R Target</th></tr></thead><tbody id="wbody"></tbody></table></div>
 </div>
@@ -79,6 +93,9 @@ const DATA = __DATA_JSON__;
 let cur = __CUR_JSON__;
 let filterMode = "ALL";
 let alertsOn = false;
+let acTimer = null;
+let acResults = [];
+let acIndex = -1;
 
 function toggleAlerts() {
   alertsOn = !alertsOn;
@@ -97,11 +114,55 @@ function setFilter(m) {
   renderWatchlist();
 }
 
-async function addTicker() {
+function hideAc() {
+  const menu = document.getElementById("acMenu");
+  menu.style.display = "none";
+  acResults = [];
+  acIndex = -1;
+}
+
+function renderAc() {
+  const menu = document.getElementById("acMenu");
+  if (!acResults.length) {
+    menu.style.display = "none";
+    return;
+  }
+  menu.innerHTML = acResults.map((item, i) => {
+    const clean = item.symbol.replace(/\.(NS|BO)$/, "");
+    return `<div class="ac-item ${i === acIndex ? "sel" : ""}" onmousedown="pickSuggestion('${item.symbol}')">
+      <span class="ac-sym">${clean}</span>
+      <span class="ac-name">${item.name}</span>
+    </div>`;
+  }).join("");
+  menu.style.display = "block";
+}
+
+function pickSuggestion(sym) {
+  document.getElementById("addSym").value = sym.replace(/\.(NS|BO)$/, "");
+  hideAc();
+  addTicker(sym);
+}
+
+async function fetchSuggestions(q) {
+  try {
+    const list = await fetch("/api/search/" + encodeURIComponent(q)).then(r => r.json());
+    if (document.getElementById("addSym").value.trim().toLowerCase() !== q.toLowerCase()) return;
+    acResults = Array.isArray(list) ? list : [];
+    acIndex = acResults.length ? 0 : -1;
+    renderAc();
+  } catch (e) {
+    hideAc();
+  }
+}
+
+async function addTicker(explicitSym = null) {
   const inp = document.getElementById("addSym");
-  const raw = inp.value.trim().toUpperCase();
+  const btn = document.getElementById("addBtn");
+  const raw = (explicitSym || inp.value).trim().toUpperCase();
   if (!raw) return;
-  inp.value = "...";
+  hideAc();
+  inp.value = "Loading...";
+  btn.disabled = true;
   try {
     const r = await fetch("/api/add/" + encodeURIComponent(raw)).then(res => res.json());
     if (r && r.ticker) {
@@ -111,7 +172,42 @@ async function addTicker() {
     }
   } catch (e) {}
   inp.value = "";
+  btn.disabled = false;
 }
+
+const addInp = document.getElementById("addSym");
+addInp.addEventListener("input", () => {
+  const q = addInp.value.trim();
+  clearTimeout(acTimer);
+  if (q.length < 2) {
+    hideAc();
+    return;
+  }
+  acTimer = setTimeout(() => fetchSuggestions(q), 220);
+});
+
+addInp.addEventListener("keydown", e => {
+  if (e.key === "ArrowDown" && acResults.length) {
+    e.preventDefault();
+    acIndex = (acIndex + 1) % acResults.length;
+    renderAc();
+  } else if (e.key === "ArrowUp" && acResults.length) {
+    e.preventDefault();
+    acIndex = (acIndex - 1 + acResults.length) % acResults.length;
+    renderAc();
+  } else if (e.key === "Enter") {
+    e.preventDefault();
+    if (acResults.length && acIndex >= 0) {
+      pickSuggestion(acResults[acIndex].symbol);
+    } else {
+      addTicker();
+    }
+  } else if (e.key === "Escape") {
+    hideAc();
+  }
+});
+
+addInp.addEventListener("blur", () => setTimeout(hideAc, 150));
 
 function renderWatchlist(prevPrices = {}) {
   const q = document.getElementById("searchBox").value.trim().toUpperCase();

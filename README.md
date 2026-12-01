@@ -36,9 +36,10 @@ A zero-dependency Python + HTML5 local trading desk for **NSE equities**, featur
 Requires **Python 3.9+** (standard library only—no `pip install` needed).
 
 ```bash
-git clone https://github.com/<YOUR_USERNAME>/nse-pro-desk.git
+git clone https://github.com
 cd nse-pro-desk/trader
 python3 nse_engine.py
+
 ```
 
 Open `http://127.0.0.1:8765` in your browser if it does not launch automatically.

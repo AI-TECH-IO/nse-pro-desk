@@ -1,6 +1,5 @@
-cat << 'EOF' > ~/Desktop/"GITHUB REPO"/Trader/README.md
 <p align="center">
-  <img src="assets/banner.png" alt="Stock Pro Desk Banner" width="100%">
+  <img src="assets/banner-v2.png" alt="Stock Pro Desk Banner" width="100%">
 </p>
 
 <p align="center">

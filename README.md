@@ -1,33 +1,85 @@
-<p align="center">
+<div align="center">
   <img src="assets/banner-v2.png" alt="Stock Pro Desk Banner" width="100%">
-</p>
+
+  <h1>Stock Pro Desk</h1>
+  <p><strong>Zero-Dependency Market-Wide Screener, 15m ORB Engine &amp; Live Intraday Analytics Desk</strong></p>
+
+  <p>
+    <img src="assets/badge-python.png" alt="Python 3.9+">
+    <img src="assets/badge-deps.png" alt="Zero Dependencies">
+    <img src="assets/badge-market.png" alt="NSE India">
+    <img src="assets/badge-stream.png" alt="Live 3s Stream">
+  </p>
+
+  <p>
+    <a href="#quick-start">Quick Start</a> •
+    <a href="#live-interface">Live Interface</a> •
+    <a href="#how-it-works">Architecture</a> •
+    <a href="#core-modules">Core Modules</a> •
+    <a href="#configuration">Configuration</a>
+  </p>
+</div>
+
+---
+
+## Live Interface
+
+> **Built for speed and clarity:** Scans 2,200+ listed equities in ~3–5 seconds, ranks top momentum setups, backtests 60-day ORB win-rates, and streams live 3-second prices with exact Indian broker fee &amp; tax calculations—using **Python standard library only**.
 
 <p align="center">
-  <img src="assets/badge-python.png" alt="Python 3.9+">
-  <img src="assets/badge-deps.png" alt="Zero Dependencies">
-  <img src="assets/badge-market.png" alt="NSE India">
-  <img src="assets/badge-stream.png" alt="Live 3s Stream">
+  <img src="assets/preview.png" alt="Stock Pro Desk Live Dashboard Preview" width="100%">
 </p>
 
-# Stock Pro Desk — Market-Wide Screener, 15m ORB & Intraday Analytics Desk
+---
 
-A zero-dependency Python + HTML5 local trading desk for **Indian equities (NSE/BSE)**, combining a **2-stage market-wide screener**, **60-day historical ORB backtest win-rates**, **RVOL & RSI(14) momentum scoring**, **sector tags & company fundamentals**, **interactive `ⓘ` hover guides**, real-time **3-second tick streaming with audio/toast breakout alerts**, **5-minute candlestick + VWAP** charts, **Monte Carlo** simulation, **1-click CSV export**, and an exact **Indian broker fee & tax calculator** (5x MIS / 1x CNC).
+## Core Modules
 
-## Key Features
-- **2-Stage Market-Wide Screener:** Scans active movers across 2,200+ listed equities in parallel on launch (~3–5 seconds), filtering for stocks that closed green yesterday (`Prev% > 0`), hold a daily uptrend (**20-DMA > 40-DMA**), and show bullish intraday continuation (**above VWAP**, **9 EMA > 21 EMA**, **RVOL**, and **RSI(14)**).
-- **60-Day Historical ORB Win-Rate & Sector Tags:** Automatically backtests the exact 15m Opening Range Breakout (`2R Target` vs `1R Stop`) over the past 60 sessions for every stock (`60d ORB Win%`) and displays its **Sector** badge to prevent sector over-concentration.
-- **Interactive `ⓘ` Hover Info Popovers:** Smooth glassmorphic `ⓘ` tooltips on every metric, screener tab, position sizer, and export button explain each indicator on hover.
-- **Live Audio Chime & Toast Breakout Alerts:** Toggle `Alerts: ON` to receive instant Web Audio chimes, on-screen toast alerts, and browser notifications the moment a `WAITING` stock crosses above its 15m ORB High.
-- **Company-Name Search & Persistent User Watchlist:** Search by full company name (e.g., *State Bank*, *Tata*, *Mazagon*) or ticker to add stocks into a dedicated, persistent **User Added Script** tab with 1-click removal (`×`).
-- **1-Click CSV Trade Plan Export:** Download all screened and user-added setups, ORB levels, 5x MIS quantities, fundamentals, and momentum scores as an Excel-ready `.csv` file.
-- **Monte Carlo & Indian Broker Calculator:** Estimates 2R target vs. stop-loss probabilities from 60-day 5m returns and calculates exact brokerage, STT, exchange fees, SEBI charges, stamp duty, and GST across Zerodha, Groww, Upstox, Angel One, Dhan, Kotak Neo, and ICICI Direct.
+| Module | What It Does | Key Metrics &amp; Signals |
+| :--- | :--- | :--- |
+| **2-Stage Market Screener** | Discovers high-volume movers across 2,200+ equities on launch and filters for multi-timeframe trend continuation. | `Prev Day Green`, `20-DMA > 40-DMA`, `Above VWAP`, `9 EMA > 21 EMA` |
+| **15m ORB &amp; Backtest Engine** | Detects `09:15–09:30 IST` Opening Range breakouts and backtests the exact `2R Target` vs `1R Stop` setup over 60 sessions. | `OR High/Low`, `60d ORB Win%`, `Live R:R Gauge`, `TRIG / WAIT` |
+| **Volume, Momentum &amp; Fundamentals** | Scores intraday participation and institutional quality for every candidate. | `Time-Matched RVOL`, `5m RSI(14)`, `Market Cap`, `ROE%`, `Sector` |
+| **Monte Carlo &amp; Risk Sizer** | Simulates 2,000 intraday return paths and sizes shares so a 1R stop never exceeds your max rupee risk. | `Target Hit %`, `1x CNC / 5x MIS Qty`, `Exact STT + GST + Brokerage` |
+| **Persistent Watchlist &amp; Alerts** | Search by company name or ticker, store custom picks in `User Added Script`, export `.csv`, and get breakout chimes. | `Company Autocomplete`, `1-Click CSV`, `Web Audio + Toast Alerts` |
+
+---
+
+## How It Works
+
+```mermaid
+flowchart LR
+    A[2,200+ NSE Equities] -->|Stage 1: Live Screener| B[Top 50 Liquid Movers]
+    B -->|Stage 2: 60d 5m Analysis| C{Trend & Intraday Filter}
+    C -->|20/40-DMA + VWAP + EMA + RVOL| D[Top 25 Ranked Setups]
+    D -->|Enrichment| E[Fundamentals + 60d ORB Win%]
+    E --> F[Local Web Desk :8765]
+    F <-->|Every 3s| G[Live Ticks + Audio Breakout Alerts]
+```
+
+---
+
+## Quick Start
+
+Requires **Python 3.9+** — zero `pip install` or third-party packages required.
+
+```bash
+git clone https://github.com
+cd stock-pro-desk/trader
+python3 nse_engine.py
+```
+
+Your default browser automatically opens **`http://127.0.0.1:8765`**.
+
+---
 
 ## Project Structure
+
 ```text
 ├── README.md
 ├── LICENSE
 ├── assets/
 │   ├── banner-v2.png
+│   ├── preview.png
 │   ├── badge-python.png
 │   ├── badge-deps.png
 │   ├── badge-market.png
@@ -38,23 +90,35 @@ A zero-dependency Python + HTML5 local trading desk for **Indian equities (NSE/B
     └── template.html
 ```
 
-## Quick Start
-Requires **Python 3.9+** (uses Python's standard library only—no `pip install` needed).
+---
 
-```bash
-git clone https://github.com
-cd stock-pro-desk/trader
-python3 nse_engine.py
-```
+## Configuration
 
-The dashboard automatically opens in your default browser at `http://127.0.0.1:8765`.
+<details>
+<summary><strong>Click to view all <code>trader/config.json</code> parameters</strong></summary>
+<br>
 
-## Configuration (`trader/config.json`)
-Customize your capital, per-trade risk, top watchlist count, and screener thresholds without editing Python code:
-- `capital_inr` / `max_risk_inr`: Account capital and max rupee risk per trade for automatic 1x CNC / 5x MIS position sizing.
-- `top_n` / `screener_pool_size`: Number of top-ranked setups displayed (`25`) and candidate pool scanned (`50`).
-- `min_rvol` / `max_rsi`: Relative Volume floor (`1.1x`) and 5m RSI(14) ceiling (`78.0`).
-- `require_prev_day_green`, `require_above_vwap`, `require_ema_bullish`, `require_daily_uptrend`, `require_rvol`: Toggle individual technical filters on or off.
+| Parameter | Default | Description |
+| :--- | :--- | :--- |
+| `capital_inr` | `100000` | Account capital in INR used for 1x CNC and 5x MIS margin calculations. |
+| `max_risk_inr` | `1000` | Maximum rupee loss allowed per trade if the 1R stop-loss is hit. |
+| `top_n` | `25` | Number of top-ranked setups displayed in the main screener watchlist. |
+| `screener_pool_size` | `50` | Number of market-wide movers analyzed in parallel on startup. |
+| `min_rvol` / `max_rsi` | `1.1` / `78.0` | Minimum time-matched Relative Volume and maximum 5m RSI(14) ceiling. |
+| `require_daily_uptrend` | `true` | Requires price above 20-DMA and 20-DMA aligned above 40-DMA. |
+| `require_above_vwap` | `true` | Requires live price trading above session cumulative VWAP. |
+| `require_ema_bullish` | `true` | Requires 9-period EMA above 21-period EMA on 5m candles. |
+| `user_scripts` | `[]` | Automatically stores tickers added via the UI into the `User Added Script` tab. |
+
+</details>
+
+---
+
+## Supported Indian Brokers (Exact Fee Engine)
+* **Zerodha** (`0.03%` or `₹20` flat) • **Groww** (`0.1%` or `₹20`) • **Upstox** (`0.03%` or `₹20`)
+* **Angel One** (`₹0` / `₹20`) • **Dhan** (`0.03%` or `₹20`) • **Kotak Neo** (`₹0` Free) • **ICICI Direct** (`0.0275%`)
+
+---
 
 ## Disclaimer
-For educational and market-analysis purposes only. Not financial or investment advice.
+> *This software is provided strictly for educational, research, and technical-analysis purposes. It does not constitute financial or investment advice. Always verify order sizing and risk before trading live capital.*

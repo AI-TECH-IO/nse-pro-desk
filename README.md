@@ -1,4 +1,3 @@
-cat << 'EOF' > ~/Desktop/"GITHUB REPO"/Trader/README.md
 <p align="center">
   <img src="assets/banner-v2.png" alt="Stock Pro Desk Banner" width="100%">
 </p>
@@ -59,6 +58,3 @@ Customize your capital, per-trade risk, top watchlist count, and screener thresh
 
 ## Disclaimer
 For educational and market-analysis purposes only. Not financial or investment advice.
-EOF
-echo "v3 README.md written!"
-

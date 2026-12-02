@@ -1,4 +1,4 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><title>NSE Pro Desk</title><style>
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Stock Pro Desk</title><style>
 *{box-sizing:border-box;margin:0;padding:0;font-variant-numeric:tabular-nums}
 body{font-family:Inter,system-ui,-apple-system,sans-serif;background:#050810;color:#f1f5f9;height:100vh;overflow:hidden;display:flex;flex-direction:column;padding:10px;gap:10px}
 .topbar{background:linear-gradient(90deg,#0c1324,#131d36);border:1px solid #1e293b;border-radius:10px;padding:8px 14px;display:flex;justify-content:space-between;align-items:center;font-size:12.5px}
@@ -43,13 +43,13 @@ canvas{width:100%;height:100%;display:block;cursor:crosshair}
 .block{background:linear-gradient(90deg,#450a0a,#7f1d1d);border:1px solid #ef4444;padding:8px 11px;border-radius:8px;font-size:12px}
 </style></head><body>
 <div class="topbar">
-<div><b style="color:#38bdf8">NSE PRO</b> <b>DESK</b> &nbsp;&bull;&nbsp; <span class="pulse"></span><span style="color:#4ade80;font-weight:600">Live 3s Stream</span> &nbsp;&bull;&nbsp; Tick: <b id="tickTime">Syncing...</b></div>
+<div><b style="color:#38bdf8">STOCK PRO</b> <b>DESK</b> &nbsp;&bull;&nbsp; <span class="pulse"></span><span style="color:#4ade80;font-weight:600">Live 3s Stream</span> &nbsp;&bull;&nbsp; Tick: <b id="tickTime">Syncing...</b></div>
 <div class="row"><button id="alertBtn" onclick="toggleAlerts()" class="pill">Alerts: OFF</button><span id="topStats" style="color:#94a3b8;font-weight:600"></span></div>
 </div>
 <div class="main">
 <div class="panel">
 <div class="row" style="justify-content:space-between">
-<div class="row"><button id="fAll" class="pill on" onclick="setFilter('ALL')">All</button><button id="fTrig" class="pill" onclick="setFilter('TRIG')">Triggered</button><button id="fGain" class="pill" onclick="setFilter('GAIN')">Gainers</button></div>
+<div class="row"><button id="fAll" class="pill on" onclick="setFilter('ALL')">All</button><button id="fTrig" class="pill" onclick="setFilter('TRIG')">Triggered</button><button id="fGain" class="pill" onclick="setFilter('GAIN')">Gainers</button><button id="fUser" class="pill" onclick="setFilter('USER')" style="border-color:#a855f7;color:#f3e8ff;background:#4c1d95">User Added Script</button></div>
 <input id="searchBox" placeholder="Filter list..." oninput="renderWatchlist()" style="width:105px">
 </div>
 <div class="add-wrap">
@@ -110,10 +110,19 @@ function toggleAlerts() {
 
 function setFilter(m) {
   filterMode = m;
-  ["fAll", "fTrig", "fGain"].forEach(id => document.getElementById(id).classList.remove("on"));
-  document.getElementById(m === "ALL" ? "fAll" : m === "TRIG" ? "fTrig" : "fGain").classList.add("on");
-  const fb = document.getElementById("fundBar");
-  if (fb) fb.innerHTML = `<span><b>20-DMA:</b> ₹${(d.dma20||0).toFixed(2)}</span><span><b>MCap:</b> ${d.mcap_str||"N/A"}</span><span><b>ROE:</b> ${d.roe_str||"N/A"}</span><span><b>Rev Growth:</b> ${d.rev_growth_str||"N/A"}</span><span><b>P/E:</b> ${d.pe_str||"N/A"}</span><span style="color:#38bdf8"><b>Score:</b> ${d.score||0}</span>`;
+  try { localStorage.setItem("nse_filter_mode", m); } catch(e) {}
+  ["fAll", "fTrig", "fGain", "fUser"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove("on");
+  });
+  const activeId = m === "ALL" ? "fAll" : m === "TRIG" ? "fTrig" : m === "GAIN" ? "fGain" : "fUser";
+  const activeEl = document.getElementById(activeId);
+  if (activeEl) activeEl.classList.add("on");
+  const uBtn = document.getElementById("fUser");
+  if (uBtn) {
+    uBtn.style.background = (m === "USER") ? "#7c3aed" : "#4c1d95";
+    uBtn.style.color = "#ffffff";
+  }
   renderWatchlist();
 }
 
@@ -158,6 +167,15 @@ async function fetchSuggestions(q) {
   }
 }
 
+function removeUserTicker(ev, sym) {
+  if (ev) { ev.stopPropagation(); ev.preventDefault(); }
+  delete DATA[sym];
+  const keys = Object.keys(DATA);
+  if (cur === sym && keys.length) selectTicker(keys[0]);
+  else renderWatchlist();
+  fetch("/api/remove/" + encodeURIComponent(sym)).catch(() => {});
+}
+
 async function addTicker(explicitSym = null) {
   const inp = document.getElementById("addSym");
   const btn = document.getElementById("addBtn");
@@ -169,10 +187,10 @@ async function addTicker(explicitSym = null) {
   try {
     const r = await fetch("/api/add/" + encodeURIComponent(raw)).then(res => res.json());
     if (r && r.ticker) {
+      r.user_added = true;
       DATA[r.ticker] = r;
-      const fb = document.getElementById("fundBar");
-  if (fb) fb.innerHTML = `<span><b>20-DMA:</b> ₹${(d.dma20||0).toFixed(2)}</span><span><b>MCap:</b> ${d.mcap_str||"N/A"}</span><span><b>ROE:</b> ${d.roe_str||"N/A"}</span><span><b>Rev Growth:</b> ${d.rev_growth_str||"N/A"}</span><span><b>P/E:</b> ${d.pe_str||"N/A"}</span><span style="color:#38bdf8"><b>Score:</b> ${d.score||0}</span>`;
-  renderWatchlist();
+      setFilter("USER");
+      renderWatchlist();
       selectTicker(r.ticker);
     }
   } catch (e) {}
@@ -229,6 +247,8 @@ function renderWatchlist(prevPrices = {}) {
     const d = DATA[s];
     if (filterMode === "TRIG" && d.status !== "TRIGGERED") return false;
     if (filterMode === "GAIN" && d.chg_pct <= 0) return false;
+    if (filterMode === "USER" && !d.user_added) return false;
+    if (filterMode !== "USER" && d.user_added) return false;
     if (q && !s.includes(q)) return false;
     return true;
   }).map(s => {
@@ -244,7 +264,7 @@ function renderWatchlist(prevPrices = {}) {
       <td class="${pCls}">${d.prev_chg_pct >= 0 ? "+" : ""}${d.prev_chg_pct.toFixed(2)}%</td>
       <td class="${cCls}">${d.chg_pct >= 0 ? "+" : ""}${d.chg_pct.toFixed(2)}%</td>
       <td>${badge}</td>
-      <td class="up">₹${d.target.toFixed(2)}</td>
+      <td class="up"><div style="display:flex;align-items:center;justify-content:flex-end;gap:8px"><span>₹${d.target.toFixed(2)}</span>${d.user_added ? `<span onclick="removeUserTicker(event,'${s}')" title="Remove script" style="margin-left:8px;color:#fca5a5;background:#7f1d1d;border:1px solid #ef4444;border-radius:5px;padding:2px 8px;font-size:14px;line-height:1;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center">×</span>` : ""}</div></td>
     </tr>`;
   }).join("");
 }
@@ -392,7 +412,7 @@ function selectTicker(sym) {
   }
 
   const fb = document.getElementById("fundBar");
-  if (fb) fb.innerHTML = `<span><b>20-DMA:</b> ₹${(d.dma20||0).toFixed(2)}</span><span><b>MCap:</b> ${d.mcap_str||"N/A"}</span><span><b>ROE:</b> ${d.roe_str||"N/A"}</span><span><b>Rev Growth:</b> ${d.rev_growth_str||"N/A"}</span><span><b>P/E:</b> ${d.pe_str||"N/A"}</span><span style="color:#38bdf8"><b>Score:</b> ${d.score||0}</span>`;
+  if (fb) fb.innerHTML = `<span><b>RVOL:</b> <b style="color:${(d.rvol||1)>=1.3?'#22c55e':'#e2e8f0'}">${(d.rvol||1).toFixed(2)}x</b></span><span><b>RSI(14):</b> ${d.rsi14||50}</span><span><b>20-DMA:</b> ₹${(d.dma20||0).toFixed(2)}</span><span><b>MCap:</b> ${d.mcap_str||"N/A"}</span><span><b>ROE:</b> ${d.roe_str||"N/A"}</span><span><b>Rev Growth:</b> ${d.rev_growth_str||"N/A"}</span><span><b>P/E:</b> ${d.pe_str||"N/A"}</span><span style="color:#38bdf8"><b>Score:</b> ${d.score||0}</span><button onclick="exportCSV()" style="background:#0f766e;border-color:#14b8a6;padding:2px 8px;font-size:10.5px;border-radius:5px;cursor:pointer">Export CSV</button>`;
   renderWatchlist();
   drawChart(d);
   updateGauge(d);
@@ -424,4 +444,6 @@ async function pollTicks() {
 }
 ["qty", "brkSel", "misSel"].forEach(id => document.getElementById(id).addEventListener("input", calc));
 selectTicker(cur); pollTicks(); setInterval(pollTicks, 3000);
+
+
 </script></body></html>

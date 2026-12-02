@@ -2,7 +2,7 @@
   "capital_inr": 100000,
   "max_risk_inr": 1000,
   "top_n": 25,
-  "screener_pool_size": 90,
+  "screener_pool_size": 50,
   "min_volume": 300000,
   "min_price": 20.0,
   "require_prev_day_green": true,
@@ -100,5 +100,11 @@
     "JSWENERGY.NS",
     "DIXON.NS",
     "PERSISTENT.NS"
+  ],
+  "min_rvol": 1.1,
+  "max_rsi": 78.0,
+  "require_rvol": false,
+  "user_scripts": [
+    "TATASTEEL.NS"
   ]
 }

@@ -22,6 +22,17 @@ def load_config():
     except Exception:
         return DEFAULT_CFG
 
+def calc_rsi(vals, period=14):
+    if len(vals) <= period: return 50.0
+    gains = [max(vals[i] - vals[i-1], 0.0) for i in range(1, len(vals))]
+    losses = [max(vals[i-1] - vals[i], 0.0) for i in range(1, len(vals))]
+    avg_g, avg_l = sum(gains[:period]) / period, sum(losses[:period]) / period
+    for g, l in zip(gains[period:], losses[period:]):
+        avg_g = (avg_g * (period - 1) + g) / period
+        avg_l = (avg_l * (period - 1) + l) / period
+    if avg_l == 0: return 100.0
+    return round(100.0 - (100.0 / (1.0 + avg_g / avg_l)), 1)
+
 def ema(vals, period):
     if not vals: return 0.0
     k, val = 2 / (period + 1), vals[0]
@@ -47,7 +58,7 @@ def discover_nse_universe(cfg):
     except Exception: pass
     for sym in cfg.get("universe", []):
         if sym not in discovered: discovered.append(sym)
-    return discovered[:max(cfg.get("screener_pool_size", 90), 95)]
+    return discovered[:min(cfg.get("screener_pool_size", 50), 55)]
 
 def fmt_mcap(val):
     if not val: return "N/A"
@@ -75,7 +86,7 @@ def fetch_live_quotes(tickers):
             prev = float(m.get("chartPreviousClose") or px)
             return t, {"price": px, "chg_pct": round(((px - prev) / prev * 100) if prev else 0.0, 2)}
         except Exception: return t, None
-    with ThreadPoolExecutor(max_workers=16) as ex:
+    with ThreadPoolExecutor(max_workers=24) as ex:
         return {k: v for k, v in ex.map(one, tickers) if v}
 
 def analyze(ticker, capital=100000, max_risk=1000, with_fundamentals=False):
@@ -113,9 +124,14 @@ def analyze(ticker, capital=100000, max_risk=1000, with_fundamentals=False):
     vwap = round(cum_pv / cum_v, 2) if cum_v else last_px
     recent_closes = [b["c"] for d in sd[-2:] for b in days[d]]
     ema9, ema21 = ema(recent_closes[-30:], 9), ema(recent_closes[-45:], 21)
+    rsi14 = calc_rsi(recent_closes[-50:], 14)
+    n_bars = len(tb)
+    hist_vols = [sum(b["v"] for b in days[d][:n_bars]) for d in sd[-11:-1] if len(days[d]) >= n_bars]
+    avg_vol = (sum(hist_vols) / len(hist_vols)) if hist_vols else cum_v
+    rvol = round(cum_v / avg_vol, 2) if avg_vol > 0 else 1.0
     hr = [(days[d][i]["c"] - days[d][i-1]["c"]) / days[d][i-1]["c"] for d in sd[:-1] for i in range(1, len(days[d]))] or [0.001, -0.001]
     random.seed(19); th = sh = oe = 0
-    for _ in range(5000):
+    for _ in range(2000):
         px, hit = ep, None
         for _ in range(max(75 - len(tb), 20)):
             px *= (1 + random.choice(hr))
@@ -129,22 +145,33 @@ def analyze(ticker, capital=100000, max_risk=1000, with_fundamentals=False):
     chg_pct = round(((last_px - pc) / pc) * 100, 2)
     above_vwap, ema_bullish = last_px > vwap, ema9 > ema21
     fund = fetch_fundamentals(ticker) if with_fundamentals else {"mcap_str": "N/A", "roe_str": "N/A", "rev_growth_str": "N/A", "pe_str": "N/A", "fund_score": 0.0}
-    score = round(pdc + chg_pct + (1.5 if above_vwap else 0) + (1.5 if ema_bullish else 0) + (1.5 if daily_uptrend else 0) + (2.0 if trig else 0) + fund["fund_score"], 2)
-    return {"ticker": ticker, "session_date": sd[-1], "status": "TRIGGERED" if trig else "WAITING", "trigger_time": trig["time"] if trig else tb[-1]["time"], "last_price": last_px, "chg_pct": chg_pct, "prev_chg_pct": pdc, "or_high": orh, "or_low": orl, "entry": ep, "stop": sp, "target": tp, "risk_per_share": rps, "tm_target_pct": round(th / 50, 1), "tm_stop_pct": round(sh / 50, 1), "tm_open_pct": round(oe / 50, 1), "shares_1x": min(int(max_risk // rps), int(capital // ep)), "shares_5x": min(int(max_risk // rps), int((capital * 5) // ep)), "capital": capital, "max_risk": max_risk, "bars": tb, "above_vwap": above_vwap, "ema_bullish": ema_bullish, "dma20": dma20, "dma40": dma40, "daily_uptrend": daily_uptrend, "mcap_str": fund["mcap_str"], "roe_str": fund["roe_str"], "rev_growth_str": fund["rev_growth_str"], "pe_str": fund["pe_str"], "score": score}
+    score = round(pdc + chg_pct + (1.5 if above_vwap else 0) + (1.5 if ema_bullish else 0) + (1.5 if daily_uptrend else 0) + (1.5 if rvol >= 1.3 else 0) + (1.0 if 50 <= rsi14 <= 75 else 0) + (2.0 if trig else 0) + fund["fund_score"], 2)
+    return {"ticker": ticker, "session_date": sd[-1], "status": "TRIGGERED" if trig else "WAITING", "trigger_time": trig["time"] if trig else tb[-1]["time"], "last_price": last_px, "chg_pct": chg_pct, "prev_chg_pct": pdc, "or_high": orh, "or_low": orl, "entry": ep, "stop": sp, "target": tp, "risk_per_share": rps, "tm_target_pct": round(th / 20, 1), "tm_stop_pct": round(sh / 20, 1), "tm_open_pct": round(oe / 20, 1), "shares_1x": min(int(max_risk // rps), int(capital // ep)), "shares_5x": min(int(max_risk // rps), int((capital * 5) // ep)), "capital": capital, "max_risk": max_risk, "bars": tb, "above_vwap": above_vwap, "ema_bullish": ema_bullish, "rvol": rvol, "rsi14": rsi14, "dma20": dma20, "dma40": dma40, "daily_uptrend": daily_uptrend, "mcap_str": fund["mcap_str"], "roe_str": fund["roe_str"], "rev_growth_str": fund["rev_growth_str"], "pe_str": fund["pe_str"], "score": score}
 
 def scan_continuation(cfg):
     cap, risk = cfg["capital_inr"], cfg["max_risk_inr"]
     universe = discover_nse_universe(cfg)
-    with ThreadPoolExecutor(max_workers=16) as ex:
+    with ThreadPoolExecutor(max_workers=24) as ex:
         raw = [r for r in ex.map(lambda t: analyze(t, cap, risk, False), universe) if r]
-    matched = [r for r in raw if (not cfg.get("require_prev_day_green", True) or r["prev_chg_pct"] > 0) and (not cfg.get("require_above_vwap", True) or r["above_vwap"]) and (not cfg.get("require_ema_bullish", True) or r["ema_bullish"]) and (not cfg.get("require_daily_uptrend", True) or r["daily_uptrend"]) and r["chg_pct"] >= 0]
+    matched = [r for r in raw if (not cfg.get("require_prev_day_green", True) or r["prev_chg_pct"] > 0) and (not cfg.get("require_above_vwap", True) or r["above_vwap"]) and (not cfg.get("require_ema_bullish", True) or r["ema_bullish"]) and (not cfg.get("require_daily_uptrend", True) or r["daily_uptrend"]) and (not cfg.get("require_rvol", False) or r["rvol"] >= cfg.get("min_rvol", 1.1)) and r["rsi14"] <= cfg.get("max_rsi", 78.0) and r["chg_pct"] >= 0]
     matched.sort(key=lambda x: x["score"], reverse=True)
     top_n = cfg.get("top_n", 25)
     if len(matched) < top_n:
         seen = {r["ticker"] for r in matched}
         matched.extend(sorted([r for r in raw if r["ticker"] not in seen], key=lambda x: x["score"], reverse=True)[:max(top_n - len(matched), 0)])
     final_list = matched[:top_n]
-    with ThreadPoolExecutor(max_workers=12) as ex:
+    seen_final = {r["ticker"] for r in final_list}
+    for usym in cfg.get("user_scripts", []):
+        if usym not in seen_final:
+            ur = analyze(usym, cap, risk, False)
+            if ur:
+                ur["user_added"] = True
+                final_list.append(ur)
+        else:
+            for r in final_list:
+                if r["ticker"] == usym:
+                    r["user_added"] = True
+    with ThreadPoolExecutor(max_workers=24) as ex:
         funds = list(ex.map(lambda r: fetch_fundamentals(r["ticker"]), final_list))
     for r, f in zip(final_list, funds):
         r.update({k: v for k, v in f.items() if k != "fund_score"})
@@ -186,11 +213,60 @@ def start_server(tickers, cfg):
                     except Exception: pass
                 self.send_response(200); self.send_header("Content-Type", "application/json"); self.end_headers()
                 self.wfile.write(json.dumps(out[:7]).encode()); return
+            if self.path.startswith("/api/remove/"):
+                sym = self.path.split("/api/remove/", 1)[1].strip().upper()
+                if not sym.endswith((".NS", ".BO")): sym += ".NS"
+                if sym in tickers: tickers.remove(sym)
+                if sym in cfg.get("user_scripts", []):
+                    cfg["user_scripts"].remove(sym)
+                    try:
+                        with open(os.path.join(BASE_DIR, "config.json"), "w", encoding="utf-8") as cf:
+                            json.dump(cfg, cf, indent=2)
+                    except Exception:
+                        pass
+                try:
+                    dh_path = os.path.join(BASE_DIR, "dashboard.html")
+                    dh = open(dh_path, encoding="utf-8").read()
+                    marker = "const DATA = "
+                    if marker in dh:
+                        s_idx = dh.index(marker) + len(marker)
+                        e_idx = dh.index(";\n", s_idx)
+                        cur_map = json.loads(dh[s_idx:e_idx])
+                        cur_map.pop(sym, None)
+                        dh = dh[:s_idx] + json.dumps(cur_map) + dh[e_idx:]
+                        open(dh_path, "w", encoding="utf-8").write(dh)
+                except Exception:
+                    pass
+                self.send_response(200); self.send_header("Content-Type", "application/json"); self.end_headers()
+                self.wfile.write(b"{\"ok\":true}"); return
             if self.path.startswith("/api/add/"):
                 sym = self.path.split("/api/add/")[1].strip().upper()
                 if not sym.endswith((".NS", ".BO")): sym += ".NS"
                 if sym not in tickers: tickers.append(sym)
                 r = analyze(sym, cap, risk, with_fundamentals=True)
+                if r:
+                    r["user_added"] = True
+                    cfg.setdefault("user_scripts", [])
+                    if sym not in cfg["user_scripts"]:
+                        cfg["user_scripts"].append(sym)
+                        try:
+                            with open(os.path.join(BASE_DIR, "config.json"), "w", encoding="utf-8") as cf:
+                                json.dump(cfg, cf, indent=2)
+                        except Exception:
+                            pass
+                    try:
+                        dh_path = os.path.join(BASE_DIR, "dashboard.html")
+                        dh = open(dh_path, encoding="utf-8").read()
+                        marker = "const DATA = "
+                        if marker in dh:
+                            s_idx = dh.index(marker) + len(marker)
+                            e_idx = dh.index(";\n", s_idx)
+                            cur_map = json.loads(dh[s_idx:e_idx])
+                            cur_map[sym] = r
+                            dh = dh[:s_idx] + json.dumps(cur_map) + dh[e_idx:]
+                            open(dh_path, "w", encoding="utf-8").write(dh)
+                    except Exception:
+                        pass
                 self.send_response(200); self.send_header("Content-Type", "application/json"); self.end_headers()
                 self.wfile.write(json.dumps(r or {}).encode()); return
             if self.path == "/api/ticks":
@@ -203,7 +279,7 @@ def start_server(tickers, cfg):
     HTTPServer.allow_reuse_address = True
     srv = HTTPServer(("127.0.0.1", 8765), Handler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
-    print("NSE Pro Desk live at http://127.0.0.1:8765 (Press Ctrl+C to stop)")
+    print("Stock Pro Desk live at http://127.0.0.1:8765 (Press Ctrl+C to stop)")
     if not os.environ.get("NSE_NO_BROWSER"):
         threading.Timer(0.3, lambda: webbrowser.open("http://127.0.0.1:8765")).start()
     while True: time.sleep(1)

@@ -5,9 +5,9 @@ cat << 'EOF' > ~/Desktop/"GITHUB REPO"/Trader/README.md
 
 <p align="center">
   <img src="assets/badge-python.png" alt="Python 3.9+">
-  <img src="assets/badge-python.png" alt="Zero Dependencies">
-  <img src="assets/badge-python.png" alt="NSE India">
-  <img src="assets/badge-python.png" alt="Live 3s Stream">
+  <img src="assets/badge-deps.png" alt="Zero Dependencies">
+  <img src="assets/badge-market.png" alt="NSE India">
+  <img src="assets/badge-stream.png" alt="Live 3s Stream">
 </p>
 
 # NSE Pro Desk — Market-Wide NSE Screener, 15m ORB & Intraday Analytics Desk

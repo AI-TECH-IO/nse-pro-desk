@@ -46,15 +46,10 @@
 
 ## How It Works
 
-```mermaid
-flowchart LR
-    A[2,200+ NSE Equities] -->|Stage 1: Live Screener| B[Top 50 Liquid Movers]
-    B -->|Stage 2: 60d 5m Analysis| C{Trend & Intraday Filter}
-    C -->|20/40-DMA + VWAP + EMA + RVOL| D[Top 25 Ranked Setups]
-    D -->|Enrichment| E[Fundamentals + 60d ORB Win%]
-    E --> F[Local Web Desk :8765]
-    F <-->|Every 3s| G[Live Ticks + Audio Breakout Alerts]
-```
+<p align="center">
+  <img src="assets/architecture.png" alt="Stock Pro Desk Architecture Pipeline" width="100%">
+</p>
+<p align="center"><sub><em>Click the diagram above to open full-screen view on GitHub</em></sub></p>
 
 ---
 

@@ -176,6 +176,43 @@ function removeUserTicker(ev, sym) {
   fetch("/api/remove/" + encodeURIComponent(sym)).catch(() => {});
 }
 
+function exportCSV() {
+  const rows = [["Date","Symbol","Tab","Status","Live_INR","Prev_Pct","Today_Pct","RVOL","RSI_14","DMA_20","OR_High","OR_Low","Entry","Stop","Target_2R","MIS_5x_Qty","MCap","ROE","Score"]];
+  Object.values(DATA).forEach(r => {
+    rows.push([
+      r.session_date || "",
+      (r.ticker || "").replace(/\.(NS|BO)$/, ""),
+      r.user_added ? "User Added" : "Auto Screened",
+      r.status || "",
+      r.last_price || 0,
+      r.prev_chg_pct || 0,
+      r.chg_pct || 0,
+      r.rvol || 1,
+      r.rsi14 || 50,
+      r.dma20 || 0,
+      r.or_high || 0,
+      r.or_low || 0,
+      r.entry || 0,
+      r.stop || 0,
+      r.target || 0,
+      r.shares_5x || 0,
+      `"${r.mcap_str || "N/A"}"`,
+      r.roe_str || "N/A",
+      r.score || 0
+    ]);
+  });
+  const csv = rows.map(r => r.join(",")).join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "stock_pro_desk_" + new Date().toISOString().slice(0, 10) + ".csv";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 async function addTicker(explicitSym = null) {
   const inp = document.getElementById("addSym");
   const btn = document.getElementById("addBtn");

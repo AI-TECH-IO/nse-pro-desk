@@ -67,16 +67,16 @@ def fmt_mcap(val):
 
 def fetch_fundamentals(ticker):
     try:
-        res = fetch_json(f"https://query2.finance.{DOM}/v10/finance/quoteSummary/{ticker}?modules=financialData,defaultKeyStatistics,price").get("quoteSummary", {}).get("result", [{}])[0]
-        fd, ks, pr = res.get("financialData", {}), res.get("defaultKeyStatistics", {}), res.get("price", {})
+        res = fetch_json(f"https://query2.finance.{DOM}/v10/finance/quoteSummary/{ticker}?modules=financialData,defaultKeyStatistics,price,assetProfile").get("quoteSummary", {}).get("result", [{}])[0]
+        fd, ks, pr, ap = res.get("financialData", {}), res.get("defaultKeyStatistics", {}), res.get("price", {}), res.get("assetProfile", {})
         roe, rev_g, dte = fd.get("returnOnEquity", {}).get("raw"), fd.get("revenueGrowth", {}).get("raw"), fd.get("debtToEquity", {}).get("raw")
         pe = ks.get("trailingPE", {}).get("raw")
         roe_pct = round(roe * 100, 1) if roe is not None else None
         rev_pct = round(rev_g * 100, 1) if rev_g is not None else None
         fs = (1.5 if roe_pct and roe_pct > 12 else 0.0) + (1.0 if rev_pct and rev_pct > 5 else 0.0) + (0.5 if dte is not None and dte < 120 else 0.0)
-        return {"mcap_str": fmt_mcap(pr.get("marketCap", {}).get("raw")), "roe_str": f"{roe_pct}%" if roe_pct is not None else "N/A", "rev_growth_str": f"{rev_pct:+}%" if rev_pct is not None else "N/A", "pe_str": f"{round(pe, 1)}" if pe else "N/A", "fund_score": fs}
+        return {"mcap_str": fmt_mcap(pr.get("marketCap", {}).get("raw")), "roe_str": f"{roe_pct}%" if roe_pct is not None else "N/A", "rev_growth_str": f"{rev_pct:+}%" if rev_pct is not None else "N/A", "pe_str": f"{round(pe, 1)}" if pe else "N/A", "sector": ap.get("sector") or "NSE Equity", "fund_score": fs}
     except Exception:
-        return {"mcap_str": "N/A", "roe_str": "N/A", "rev_growth_str": "N/A", "pe_str": "N/A", "fund_score": 0.0}
+        return {"mcap_str": "N/A", "roe_str": "N/A", "rev_growth_str": "N/A", "pe_str": "N/A", "sector": "NSE Equity", "fund_score": 0.0}
 
 def fetch_live_quotes(tickers):
     def one(t):
@@ -129,6 +129,22 @@ def analyze(ticker, capital=100000, max_risk=1000, with_fundamentals=False):
     hist_vols = [sum(b["v"] for b in days[d][:n_bars]) for d in sd[-11:-1] if len(days[d]) >= n_bars]
     avg_vol = (sum(hist_vols) / len(hist_vols)) if hist_vols else cum_v
     rvol = round(cum_v / avg_vol, 2) if avg_vol > 0 else 1.0
+    wins = losses = 0
+    for d in sd[:-1]:
+        db = days[d]
+        d_orb = [b for b in db if b["time"] in ("09:15", "09:20", "09:25")] or db[:3]
+        if len(d_orb) < 2 or len(db) <= 3: continue
+        dh, dl = max(b["h"] for b in d_orb), min(b["l"] for b in d_orb)
+        d_trig = next((idx for idx, b in enumerate(db[3:], 3) if b["c"] > dh), None)
+        if d_trig is not None:
+            dep = db[d_trig]["c"]
+            drps = max(dep - (dh + dl) / 2, max(dep * 0.005, 0.25))
+            dsp, dtp = dep - drps, dep + 2 * drps
+            for b in db[d_trig+1:]:
+                if b["l"] <= dsp: losses += 1; break
+                if b["h"] >= dtp: wins += 1; break
+    hist_win_pct = round((wins / (wins + losses)) * 100, 1) if (wins + losses) > 0 else 50.0
+    hist_trades = wins + losses
     hr = [(days[d][i]["c"] - days[d][i-1]["c"]) / days[d][i-1]["c"] for d in sd[:-1] for i in range(1, len(days[d]))] or [0.001, -0.001]
     random.seed(19); th = sh = oe = 0
     for _ in range(2000):
@@ -144,9 +160,9 @@ def analyze(ticker, capital=100000, max_risk=1000, with_fundamentals=False):
     pdc = round(((days[sd[-2]][-1]["c"] - days[sd[-3]][-1]["c"]) / days[sd[-3]][-1]["c"]) * 100, 2) if len(sd) > 2 else 0.0
     chg_pct = round(((last_px - pc) / pc) * 100, 2)
     above_vwap, ema_bullish = last_px > vwap, ema9 > ema21
-    fund = fetch_fundamentals(ticker) if with_fundamentals else {"mcap_str": "N/A", "roe_str": "N/A", "rev_growth_str": "N/A", "pe_str": "N/A", "fund_score": 0.0}
+    fund = fetch_fundamentals(ticker) if with_fundamentals else {"mcap_str": "N/A", "roe_str": "N/A", "rev_growth_str": "N/A", "pe_str": "N/A", "sector": "NSE Equity", "fund_score": 0.0}
     score = round(pdc + chg_pct + (1.5 if above_vwap else 0) + (1.5 if ema_bullish else 0) + (1.5 if daily_uptrend else 0) + (1.5 if rvol >= 1.3 else 0) + (1.0 if 50 <= rsi14 <= 75 else 0) + (2.0 if trig else 0) + fund["fund_score"], 2)
-    return {"ticker": ticker, "session_date": sd[-1], "status": "TRIGGERED" if trig else "WAITING", "trigger_time": trig["time"] if trig else tb[-1]["time"], "last_price": last_px, "chg_pct": chg_pct, "prev_chg_pct": pdc, "or_high": orh, "or_low": orl, "entry": ep, "stop": sp, "target": tp, "risk_per_share": rps, "tm_target_pct": round(th / 20, 1), "tm_stop_pct": round(sh / 20, 1), "tm_open_pct": round(oe / 20, 1), "shares_1x": min(int(max_risk // rps), int(capital // ep)), "shares_5x": min(int(max_risk // rps), int((capital * 5) // ep)), "capital": capital, "max_risk": max_risk, "bars": tb, "above_vwap": above_vwap, "ema_bullish": ema_bullish, "rvol": rvol, "rsi14": rsi14, "dma20": dma20, "dma40": dma40, "daily_uptrend": daily_uptrend, "mcap_str": fund["mcap_str"], "roe_str": fund["roe_str"], "rev_growth_str": fund["rev_growth_str"], "pe_str": fund["pe_str"], "score": score}
+    return {"ticker": ticker, "session_date": sd[-1], "status": "TRIGGERED" if trig else "WAITING", "trigger_time": trig["time"] if trig else tb[-1]["time"], "last_price": last_px, "chg_pct": chg_pct, "prev_chg_pct": pdc, "or_high": orh, "or_low": orl, "entry": ep, "stop": sp, "target": tp, "risk_per_share": rps, "tm_target_pct": round(th / 20, 1), "tm_stop_pct": round(sh / 20, 1), "tm_open_pct": round(oe / 20, 1), "shares_1x": min(int(max_risk // rps), int(capital // ep)), "shares_5x": min(int(max_risk // rps), int((capital * 5) // ep)), "capital": capital, "max_risk": max_risk, "bars": tb, "above_vwap": above_vwap, "ema_bullish": ema_bullish, "rvol": rvol, "rsi14": rsi14, "dma20": dma20, "dma40": dma40, "daily_uptrend": daily_uptrend, "mcap_str": fund["mcap_str"], "roe_str": fund["roe_str"], "rev_growth_str": fund["rev_growth_str"], "pe_str": fund["pe_str"], "sector": fund.get("sector", "NSE Equity"), "hist_win_pct": hist_win_pct, "hist_trades": hist_trades, "score": score}
 
 def scan_continuation(cfg):
     cap, risk = cfg["capital_inr"], cfg["max_risk_inr"]

@@ -1,3 +1,4 @@
+cat << 'EOF' > ~/Desktop/"GITHUB REPO"/Trader/README.md
 <p align="center">
   <img src="assets/banner-v2.png" alt="Stock Pro Desk Banner" width="100%">
 </p>
@@ -11,14 +12,15 @@
 
 # Stock Pro Desk — Market-Wide Screener, 15m ORB & Intraday Analytics Desk
 
-A zero-dependency Python + HTML5 local trading desk for **Indian equities (NSE/BSE)**, combining a **2-stage market-wide screener**, **RVOL & RSI(14) momentum scoring**, **historical daily trend + company fundamentals**, real-time **3-second tick streaming**, **15-minute Opening Range Breakout (ORB)** detection, **5-minute candlestick + VWAP** charts, **Monte Carlo** simulation, **1-click CSV export**, and an exact **Indian broker fee & tax calculator** (5x MIS / 1x CNC).
+A zero-dependency Python + HTML5 local trading desk for **Indian equities (NSE/BSE)**, combining a **2-stage market-wide screener**, **60-day historical ORB backtest win-rates**, **RVOL & RSI(14) momentum scoring**, **sector tags & company fundamentals**, **interactive `ⓘ` hover guides**, real-time **3-second tick streaming with audio/toast breakout alerts**, **5-minute candlestick + VWAP** charts, **Monte Carlo** simulation, **1-click CSV export**, and an exact **Indian broker fee & tax calculator** (5x MIS / 1x CNC).
 
 ## Key Features
 - **2-Stage Market-Wide Screener:** Scans active movers across 2,200+ listed equities in parallel on launch (~3–5 seconds), filtering for stocks that closed green yesterday (`Prev% > 0`), hold a daily uptrend (**20-DMA > 40-DMA**), and show bullish intraday continuation (**above VWAP**, **9 EMA > 21 EMA**, **RVOL**, and **RSI(14)**).
-- **Company Fundamentals & Technical Bar:** Displays live **Relative Volume (RVOL)**, **RSI(14)**, **20-DMA**, **Market Cap**, **ROE%**, **Revenue Growth**, **Trailing P/E**, and composite **Momentum Score** for every stock.
-- **Company-Name Search & Persistent User Watchlist:** Search by company name (e.g., *State Bank*, *Tata*, *Mazagon*) or ticker to add stocks into a dedicated, persistent **User Added Script** tab with 1-click removal (`×`).
-- **1-Click CSV Trade Plan Export:** Export all screened setups, ORB levels, 5x MIS quantities, fundamentals, and momentum scores to `.csv` for Excel or journaling.
-- **15m ORB Engine & Candlestick + VWAP Chart:** Automatically computes Opening Range High/Low (`09:15–09:30 IST`), entry, stop-loss, 2R target, live R:R gauge, and interactive 5m candles with cumulative VWAP.
+- **60-Day Historical ORB Win-Rate & Sector Tags:** Automatically backtests the exact 15m Opening Range Breakout (`2R Target` vs `1R Stop`) over the past 60 sessions for every stock (`60d ORB Win%`) and displays its **Sector** badge to prevent sector over-concentration.
+- **Interactive `ⓘ` Hover Info Popovers:** Smooth glassmorphic `ⓘ` tooltips on every metric, screener tab, position sizer, and export button explain each indicator on hover.
+- **Live Audio Chime & Toast Breakout Alerts:** Toggle `Alerts: ON` to receive instant Web Audio chimes, on-screen toast alerts, and browser notifications the moment a `WAITING` stock crosses above its 15m ORB High.
+- **Company-Name Search & Persistent User Watchlist:** Search by full company name (e.g., *State Bank*, *Tata*, *Mazagon*) or ticker to add stocks into a dedicated, persistent **User Added Script** tab with 1-click removal (`×`).
+- **1-Click CSV Trade Plan Export:** Download all screened and user-added setups, ORB levels, 5x MIS quantities, fundamentals, and momentum scores as an Excel-ready `.csv` file.
 - **Monte Carlo & Indian Broker Calculator:** Estimates 2R target vs. stop-loss probabilities from 60-day 5m returns and calculates exact brokerage, STT, exchange fees, SEBI charges, stamp duty, and GST across Zerodha, Groww, Upstox, Angel One, Dhan, Kotak Neo, and ICICI Direct.
 
 ## Project Structure
@@ -26,7 +28,7 @@ A zero-dependency Python + HTML5 local trading desk for **Indian equities (NSE/B
 ├── README.md
 ├── LICENSE
 ├── assets/
-│   ├── banner.png
+│   ├── banner-v2.png
 │   ├── badge-python.png
 │   ├── badge-deps.png
 │   ├── badge-market.png
@@ -58,5 +60,5 @@ Customize your capital, per-trade risk, top watchlist count, and screener thresh
 ## Disclaimer
 For educational and market-analysis purposes only. Not financial or investment advice.
 EOF
-echo "Revised README.md written!"
+echo "v3 README.md written!"
 

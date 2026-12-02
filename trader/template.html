@@ -41,6 +41,19 @@ canvas{width:100%;height:100%;display:block;cursor:crosshair}
 .bar{display:flex;height:20px;border-radius:6px;overflow:hidden;font-size:10.5px;font-weight:700;text-align:center;line-height:20px}
 .pass{background:linear-gradient(90deg,#052e16,#14532d);border:1px solid #22c55e;padding:8px 11px;border-radius:8px;font-size:12px}
 .block{background:linear-gradient(90deg,#450a0a,#7f1d1d);border:1px solid #ef4444;padding:8px 11px;border-radius:8px;font-size:12px}
+
+.info-wrap{position:relative;display:inline-flex;align-items:center;margin-left:5px;vertical-align:middle}
+.info-btn{width:15px;height:15px;border-radius:50%;background:#1e293b;border:1px solid #38bdf8;color:#38bdf8;font-size:10px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;cursor:help;line-height:1;transition:all .18s ease}
+.info-wrap:hover .info-btn{background:#0284c7;color:#fff;transform:scale(1.08)}
+.info-pop{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%) translateY(4px);width:235px;background:rgba(15,23,42,.97);border:1px solid #38bdf8;border-radius:8px;padding:8px 10px;color:#e2e8f0;font-size:11px;font-weight:400;line-height:1.4;box-shadow:0 10px 28px rgba(0,0,0,.75);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .18s ease,transform .18s ease;z-index:100;text-align:left;white-space:normal}
+.info-pop.down{bottom:auto;top:calc(100% + 8px);transform:translateX(-50%) translateY(-4px)}
+.info-pop.right{left:auto;right:0;transform:translateY(-4px)}
+.info-wrap:hover .info-pop.right{transform:translateY(0)}
+.info-wrap:hover .info-pop{opacity:1;visibility:visible;pointer-events:auto;transform:translateX(-50%) translateY(0)}
+.sec-pill{font-size:10.5px;font-weight:600;color:#7dd3fc;background:#0c4a6e;border:1px solid #0284c7;padding:2px 8px;border-radius:999px;margin-left:8px;vertical-align:middle}
+#toastBox{position:fixed;bottom:18px;right:18px;z-index:999;display:flex;flex-direction:column;gap:8px}
+.toast{background:rgba(15,23,42,.96);border:1px solid #22c55e;border-left:4px solid #22c55e;color:#f8fafc;padding:10px 14px;border-radius:8px;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.65);animation:fadeIn .25s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 </style></head><body>
 <div class="topbar">
 <div><b style="color:#38bdf8">STOCK PRO</b> <b>DESK</b> &nbsp;&bull;&nbsp; <span class="pulse"></span><span style="color:#4ade80;font-weight:600">Live 3s Stream</span> &nbsp;&bull;&nbsp; Tick: <b id="tickTime">Syncing...</b></div>
@@ -49,7 +62,7 @@ canvas{width:100%;height:100%;display:block;cursor:crosshair}
 <div class="main">
 <div class="panel">
 <div class="row" style="justify-content:space-between">
-<div class="row"><button id="fAll" class="pill on" onclick="setFilter('ALL')">All</button><button id="fTrig" class="pill" onclick="setFilter('TRIG')">Triggered</button><button id="fGain" class="pill" onclick="setFilter('GAIN')">Gainers</button><button id="fUser" class="pill" onclick="setFilter('USER')" style="border-color:#a855f7;color:#f3e8ff;background:#4c1d95">User Added Script</button></div>
+<div class="row"><button id="fAll" class="pill on" onclick="setFilter('ALL')">All</button><button id="fTrig" class="pill" onclick="setFilter('TRIG')">Triggered</button><button id="fGain" class="pill" onclick="setFilter('GAIN')">Gainers</button><button id="fUser" class="pill" onclick="setFilter('USER')" style="border-color:#a855f7;color:#f3e8ff;background:#4c1d95">User Added Script</button><span class="info-wrap"><span class="info-btn">i</span><span class="info-pop down"><b>Screener Tabs:</b> Auto-discovered momentum leaders appear in All/Triggered/Gainers. Stocks you manually search &amp; add stay saved in User Added Script.</span></span></div>
 <input id="searchBox" placeholder="Filter list..." oninput="renderWatchlist()" style="width:105px">
 </div>
 <div class="add-wrap">
@@ -72,7 +85,7 @@ canvas{width:100%;height:100%;display:block;cursor:crosshair}
 </div>
 <div class="box" style="display:flex;flex-direction:column;gap:7px">
 <div class="row" style="justify-content:space-between">
-<b style="font-size:12.5px">Position Sizer, 5x MIS &amp; Exact Broker Fees</b>
+<b style="font-size:12.5px">Position Sizer, 5x MIS &amp; Exact Broker Fees</b><span class="info-wrap"><span class="info-btn">i</span><span class="info-pop"><b>Risk &amp; Fee Engine:</b> Auto-sizes share quantity so a 1R stop-loss never exceeds your max rupee risk, deducting exact STT, SEBI, stamp duty, exchange fees &amp; GST.</span></span>
 <div class="row">
 <select id="brkSel"><option value="zerodha">Zerodha (0.03%/₹20)</option><option value="groww">Groww (0.1%/₹20)</option><option value="upstox">Upstox (0.03%/₹20)</option><option value="angel">Angel One (₹0/₹20)</option><option value="dhan">Dhan (0.03%/₹20)</option><option value="kotak">Kotak Neo (₹0 Free)</option><option value="icici">ICICI Direct (0.0275%)</option></select>
 <select id="misSel"><option value="5">5x MIS</option><option value="1">1x CNC</option></select>
@@ -97,6 +110,34 @@ let alertsOn = false;
 let acTimer = null;
 let acResults = [];
 let acIndex = -1;
+
+
+function triggerBreakoutAlert(sym, px, orh) {
+  const clean = sym.replace(/\.(NS|BO)$/, "");
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(880, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.18);
+    gain.gain.setValueAtTime(0.18, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime + 0.46);
+  } catch (e) {}
+  const box = document.getElementById("toastBox");
+  if (box) {
+    const t = document.createElement("div");
+    t.className = "toast";
+    t.innerHTML = `<b>🚀 15m ORB BREAKOUT: ${clean}</b><br>Live ₹${px.toFixed(2)} crossed OR High ₹${orh.toFixed(2)}`;
+    box.appendChild(t);
+    setTimeout(() => t.remove(), 7000);
+  }
+  if ("Notification" in window && Notification.permission === "granted") {
+    new Notification(`ORB Breakout: ${clean}`, { body: `Live ₹${px.toFixed(2)} crossed OR High ₹${orh.toFixed(2)}` });
+  }
+}
 
 function toggleAlerts() {
   alertsOn = !alertsOn;
@@ -449,7 +490,7 @@ function selectTicker(sym) {
   }
 
   const fb = document.getElementById("fundBar");
-  if (fb) fb.innerHTML = `<span><b>RVOL:</b> <b style="color:${(d.rvol||1)>=1.3?'#22c55e':'#e2e8f0'}">${(d.rvol||1).toFixed(2)}x</b></span><span><b>RSI(14):</b> ${d.rsi14||50}</span><span><b>20-DMA:</b> ₹${(d.dma20||0).toFixed(2)}</span><span><b>MCap:</b> ${d.mcap_str||"N/A"}</span><span><b>ROE:</b> ${d.roe_str||"N/A"}</span><span><b>Rev Growth:</b> ${d.rev_growth_str||"N/A"}</span><span><b>P/E:</b> ${d.pe_str||"N/A"}</span><span style="color:#38bdf8"><b>Score:</b> ${d.score||0}</span><button onclick="exportCSV()" style="background:#0f766e;border-color:#14b8a6;padding:2px 8px;font-size:10.5px;border-radius:5px;cursor:pointer">Export CSV</button>`;
+  if (fb) fb.innerHTML = `<span class="sec-pill" style="margin-left:0">${d.sector||"NSE Equity"}</span><span><b>60d ORB Win:</b> <b style="color:${(d.hist_win_pct||50)>=55?'#22c55e':'#fbbf24'}">${d.hist_win_pct||50}%</b> (${d.hist_trades||0})<span class="info-wrap"><span class="info-btn">i</span><span class="info-pop down"><b>60-Day Historical ORB Win-Rate:</b> Backtests this exact 15m Opening Range Breakout (2R target vs 1R stop) over the past 60 trading sessions.</span></span></span><span><b>RVOL:</b> <b style="color:${(d.rvol||1)>=1.3?'#22c55e':'#e2e8f0'}">${(d.rvol||1).toFixed(2)}x</b><span class="info-wrap"><span class="info-btn">i</span><span class="info-pop down"><b>Relative Volume (RVOL):</b> Compares today's cumulative volume against the 10-day average at this exact time of day. &gt;1.3x signals strong breakout participation.</span></span></span><span><b>RSI(14):</b> ${d.rsi14||50}<span class="info-wrap"><span class="info-btn">i</span><span class="info-pop down"><b>5-Min RSI(14):</b> Intraday momentum gauge. 55–75 indicates healthy uptrend strength; &gt;78 warns of overextension.</span></span></span><span><b>20-DMA:</b> ₹${(d.dma20||0).toFixed(2)}<span class="info-wrap"><span class="info-btn">i</span><span class="info-pop down"><b>20-Day Moving Average:</b> Average closing price over the last 20 trading sessions. Price above 20-DMA confirms short-term daily uptrend support.</span></span></span><span><b>MCap:</b> ${d.mcap_str||"N/A"}<span class="info-wrap"><span class="info-btn">i</span><span class="info-pop down"><b>Market Capitalization:</b> Total company market value in Crores. Higher MCap generally means tighter spreads and institutional liquidity.</span></span></span><span><b>ROE:</b> ${d.roe_str||"N/A"}<span class="info-wrap"><span class="info-btn">i</span><span class="info-pop down"><b>Return on Equity (ROE):</b> Measures how efficiently the company generates profit from shareholder equity (&gt;15% indicates strong profitability).</span></span></span><span style="color:#38bdf8"><b>Score:</b> ${d.score||0}<span class="info-wrap"><span class="info-btn">i</span><span class="info-pop down right"><b>Composite Momentum Score:</b> Weighted score combining yesterday's gain, today's VWAP/EMA alignment, 20/40-DMA trend, RVOL, RSI &amp; fundamentals.</span></span></span><span><button onclick="exportCSV()" style="background:#0f766e;border-color:#14b8a6;padding:2px 8px;font-size:10.5px;border-radius:5px;cursor:pointer">Export CSV</button><span class="info-wrap"><span class="info-btn">i</span><span class="info-pop down right"><b>Export CSV:</b> Downloads all screened &amp; user-added setups, ORB levels, 5x MIS quantities &amp; fundamentals as an Excel-ready CSV file.</span></span></span>`;
   renderWatchlist();
   drawChart(d);
   updateGauge(d);
@@ -483,4 +524,4 @@ async function pollTicks() {
 selectTicker(cur); pollTicks(); setInterval(pollTicks, 3000);
 
 
-</script></body></html>
+</script><div id="toastBox"></div></body></html>

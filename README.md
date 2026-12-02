@@ -4,10 +4,10 @@ cat << 'EOF' > ~/Desktop/"GITHUB REPO"/Trader/README.md
 </p>
 
 <p align="center">
-  <img src="https://shields.io" alt="Python 3.9+">
-  <img src="https://shields.io" alt="Zero Dependencies">
-  <img src="https://shields.io" alt="NSE India">
-  <img src="https://shields.io" alt="Live 3s Stream">
+  <img src="assets/badge-python.png" alt="Python 3.9+">
+  <img src="assets/badge-python.png" alt="Zero Dependencies">
+  <img src="assets/badge-python.png" alt="NSE India">
+  <img src="assets/badge-python.png" alt="Live 3s Stream">
 </p>
 
 # NSE Pro Desk — Market-Wide NSE Screener, 15m ORB & Intraday Analytics Desk

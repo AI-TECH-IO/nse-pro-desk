@@ -12,50 +12,75 @@
   </p>
 
   <p>
-    <a href="#quick-start">Quick Start</a> •
-    <a href="#live-interface">Live Interface</a> •
-    <a href="#how-it-works">Architecture</a> •
-    <a href="#core-modules">Core Modules</a> •
+    <a href="#live-dashboard">Live Dashboard</a> &nbsp;&bull;&nbsp;
+    <a href="#feature-highlights">Features</a> &nbsp;&bull;&nbsp;
+    <a href="#architecture-pipeline">Architecture</a> &nbsp;&bull;&nbsp;
+    <a href="#quick-start">Quick Start</a> &nbsp;&bull;&nbsp;
     <a href="#configuration">Configuration</a>
   </p>
 </div>
 
+> [!TIP]
+> **100% Python Standard Library — Zero External Dependencies:** Runs locally on `http://127.0.0.1:8765` with no `pip install`, no API keys, and ~3–5 second parallel market-wide startup.
+
 ---
 
-## Live Interface
-
-> **Built for speed and clarity:** Scans 2,200+ listed equities in ~3–5 seconds, ranks top momentum setups, backtests 60-day ORB win-rates, and streams live 3-second prices with exact Indian broker fee &amp; tax calculations—using **Python standard library only**.
+## Live Dashboard
 
 <p align="center">
-  <img src="assets/preview.png" alt="Stock Pro Desk Live Dashboard Preview" width="100%">
+  <img src="assets/preview.png" alt="Stock Pro Desk Live Dashboard" width="100%">
 </p>
 
 ---
 
-## Core Modules
+## Feature Highlights
 
-| Module | What It Does | Key Metrics &amp; Signals |
-| :--- | :--- | :--- |
-| **2-Stage Market Screener** | Discovers high-volume movers across 2,200+ equities on launch and filters for multi-timeframe trend continuation. | `Prev Day Green`, `20-DMA > 40-DMA`, `Above VWAP`, `9 EMA > 21 EMA` |
-| **15m ORB &amp; Backtest Engine** | Detects `09:15–09:30 IST` Opening Range breakouts and backtests the exact `2R Target` vs `1R Stop` setup over 60 sessions. | `OR High/Low`, `60d ORB Win%`, `Live R:R Gauge`, `TRIG / WAIT` |
-| **Volume, Momentum &amp; Fundamentals** | Scores intraday participation and institutional quality for every candidate. | `Time-Matched RVOL`, `5m RSI(14)`, `Market Cap`, `ROE%`, `Sector` |
-| **Monte Carlo &amp; Risk Sizer** | Simulates 2,000 intraday return paths and sizes shares so a 1R stop never exceeds your max rupee risk. | `Target Hit %`, `1x CNC / 5x MIS Qty`, `Exact STT + GST + Brokerage` |
-| **Persistent Watchlist &amp; Alerts** | Search by company name or ticker, store custom picks in `User Added Script`, export `.csv`, and get breakout chimes. | `Company Autocomplete`, `1-Click CSV`, `Web Audio + Toast Alerts` |
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>2-Stage Market-Wide Screener</h3>
+      Discovers high-volume movers across <strong>2,200+ listed equities</strong> on launch and filters for multi-timeframe trend continuation (<code>Prev Green</code> + <code>20/40-DMA</code> + <code>Above VWAP</code> + <code>9/21 EMA</code>).
+    </td>
+    <td width="50%" valign="top">
+      <h3>60-Day Historical ORB Backtest</h3>
+      Automatically computes <code>09:15–09:30 IST</code> Opening Range High/Low and backtests the exact <code>2R Target</code> vs <code>1R Stop</code> setup across the past 60 trading sessions (<code>60d ORB Win%</code>).
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>RVOL, RSI(14) &amp; Fundamentals</h3>
+      Scores time-of-day adjusted <strong>Relative Volume (RVOL)</strong>, 5-minute <strong>RSI(14)</strong>, <strong>Market Cap</strong>, <strong>ROE%</strong>, <strong>Revenue Growth</strong>, and <strong>Sector</strong> tags to prevent over-concentration.
+    </td>
+    <td width="50%" valign="top">
+      <h3>Interactive Hover Guides &amp; Alerts</h3>
+      Smooth glassmorphic <code>i</code> hover popovers explain every indicator on the spot, paired with Web Audio chimes and toast alerts when a <code>WAITING</code> stock breaks above OR High.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>Monte Carlo &amp; 5x MIS Fee Engine</h3>
+      Simulates <strong>2,000 intraday price paths</strong> for target vs. stop probabilities and calculates exact brokerage, STT, SEBI, stamp duty, exchange fees, and GST across <strong>7 Indian brokers</strong>.
+    </td>
+    <td width="50%" valign="top">
+      <h3>Persistent Watchlist &amp; CSV Export</h3>
+      Search by full company name or ticker to save custom stocks in the <strong>User Added Script</strong> tab with 1-click removal, or export all setups to Excel-ready <code>.csv</code>.
+    </td>
+  </tr>
+</table>
 
 ---
 
-## How It Works
+## Architecture Pipeline
 
 <p align="center">
-  <img src="assets/architecture.png" alt="Stock Pro Desk Architecture Pipeline" width="100%">
+  <img src="assets/architecture.png" alt="Stock Pro Desk Pipeline" width="100%">
 </p>
-<p align="center"><sub><em>Click the diagram above to open full-screen view on GitHub</em></sub></p>
 
 ---
 
 ## Quick Start
 
-Requires **Python 3.9+** — zero `pip install` or third-party packages required.
+Requires **Python 3.9+** (standard library only).
 
 ```bash
 git clone https://github.com
@@ -63,7 +88,7 @@ cd stock-pro-desk/trader
 python3 nse_engine.py
 ```
 
-Your default browser automatically opens **`http://127.0.0.1:8765`**.
+Your default browser opens **`http://127.0.0.1:8765`** automatically once the scan completes.
 
 ---
 
@@ -75,6 +100,7 @@ Your default browser automatically opens **`http://127.0.0.1:8765`**.
 ├── assets/
 │   ├── banner-v2.png
 │   ├── preview.png
+│   ├── architecture.png
 │   ├── badge-python.png
 │   ├── badge-deps.png
 │   ├── badge-market.png
@@ -90,30 +116,24 @@ Your default browser automatically opens **`http://127.0.0.1:8765`**.
 ## Configuration
 
 <details>
-<summary><strong>Click to view all <code>trader/config.json</code> parameters</strong></summary>
+<summary><strong>Click to expand <code>trader/config.json</code> settings</strong></summary>
 <br>
 
-| Parameter | Default | Description |
+| Key | Default | Purpose |
 | :--- | :--- | :--- |
-| `capital_inr` | `100000` | Account capital in INR used for 1x CNC and 5x MIS margin calculations. |
-| `max_risk_inr` | `1000` | Maximum rupee loss allowed per trade if the 1R stop-loss is hit. |
-| `top_n` | `25` | Number of top-ranked setups displayed in the main screener watchlist. |
-| `screener_pool_size` | `50` | Number of market-wide movers analyzed in parallel on startup. |
-| `min_rvol` / `max_rsi` | `1.1` / `78.0` | Minimum time-matched Relative Volume and maximum 5m RSI(14) ceiling. |
-| `require_daily_uptrend` | `true` | Requires price above 20-DMA and 20-DMA aligned above 40-DMA. |
-| `require_above_vwap` | `true` | Requires live price trading above session cumulative VWAP. |
-| `require_ema_bullish` | `true` | Requires 9-period EMA above 21-period EMA on 5m candles. |
-| `user_scripts` | `[]` | Automatically stores tickers added via the UI into the `User Added Script` tab. |
+| `capital_inr` | `100000` | Account capital in INR for 1x CNC &amp; 5x MIS margin sizing. |
+| `max_risk_inr` | `1000` | Maximum rupee loss allowed per trade if the 1R stop is hit. |
+| `top_n` | `25` | Number of top-ranked setups shown in the main screener list. |
+| `screener_pool_size` | `50` | Number of market-wide movers analyzed in parallel on launch. |
+| `min_rvol` / `max_rsi` | `1.1` / `78.0` | Minimum time-matched Relative Volume and maximum 5m RSI(14) cap. |
+| `require_daily_uptrend` | `true` | Enforces price above 20-DMA and 20-DMA aligned above 40-DMA. |
+| `require_above_vwap` | `true` | Enforces live price trading above session cumulative VWAP. |
+| `require_ema_bullish` | `true` | Enforces 9-period EMA above 21-period EMA on 5m candles. |
+| `user_scripts` | `[]` | Persists tickers added via the UI into the <code>User Added Script</code> tab. |
 
 </details>
 
 ---
 
-## Supported Indian Brokers (Exact Fee Engine)
-* **Zerodha** (`0.03%` or `₹20` flat) • **Groww** (`0.1%` or `₹20`) • **Upstox** (`0.03%` or `₹20`)
-* **Angel One** (`₹0` / `₹20`) • **Dhan** (`0.03%` or `₹20`) • **Kotak Neo** (`₹0` Free) • **ICICI Direct** (`0.0275%`)
-
----
-
-## Disclaimer
-> *This software is provided strictly for educational, research, and technical-analysis purposes. It does not constitute financial or investment advice. Always verify order sizing and risk before trading live capital.*
+> [!CAUTION]
+> **Disclaimer:** Stock Pro Desk is built strictly for educational, research, and technical-analysis purposes. It does not constitute financial or investment advice. Always verify order sizing and risk before trading live capital.

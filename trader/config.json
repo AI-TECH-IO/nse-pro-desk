@@ -104,5 +104,8 @@
   "min_rvol": 1.1,
   "max_rsi": 78.0,
   "require_rvol": false,
-  "user_scripts": []
+  "user_scripts": [
+    "TATASTEEL.NS",
+    "SUZLON.NS"
+  ]
 }
